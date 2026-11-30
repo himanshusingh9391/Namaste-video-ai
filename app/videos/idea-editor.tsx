@@ -1,5 +1,6 @@
 'use client';
 
+import { Brainstorm } from './brainstorm';
 import { useEffect, useId, useRef, useState } from 'react';
 
 type Draft = {topic:string;notes:string;voiceId:string};
@@ -63,7 +64,7 @@ function DraftEditor({id}: {id:string}) {
   return <section className="block"><h2>Idea draft</h2>
     <label htmlFor={fieldId+"-topic"}>Topic</label><input id={fieldId+"-topic"} maxLength={160} value={draft.topic} onChange={e=>setDraft({...draft,topic:e.target.value})}/>
     <label htmlFor={fieldId+"-notes"}>Notes</label><textarea id={fieldId+"-notes"} maxLength={20000} value={draft.notes} onChange={e=>setDraft({...draft,notes:e.target.value})}/>
-    <label htmlFor={fieldId+"-voice"}>Voice</label><input id={fieldId+"-voice"} maxLength={128} value={draft.voiceId} onChange={e=>setDraft({...draft,voiceId:e.target.value})}/>
+    <Brainstorm id={id} idea={{topic:draft.topic,notes:draft.notes}} voiceId={draft.voiceId} onVoice={voiceId=>setDraft({...draft,voiceId})} onUse={idea=>setDraft({...draft,...idea})}/>
     <p role="status">{message}</p>
     {blocked && <><button onClick={()=>{setBlocked(false);setRetry(v=>v+1);}}>Retry save</button>
       <button onClick={()=>{if(window.confirm('Replace your current input with the saved version?')) void load();}}>Load saved version</button></>}

@@ -16,7 +16,7 @@ The following sequence follows the F00–F22 backlog. Status reflects this check
 | F05 | Personal project create, list, rename and delete APIs | Authenticated API verified against an isolated Atlas database. GET/POST /api/projects and GET/PATCH/DELETE /api/projects/:id passed two-owner isolation, pagination, validation, stale revision, soft deletion and idempotent creation checks. Production build passed. |
 | F06 | My videos library | Authenticated /videos library verified with isolated Atlas data and headless Edge. Mobile create/rename/delete dialogs, stage and empty filters, desktop 12-to-13 pagination, failed-list retry and production build passed. |
 | F07 | Idea draft persistence, autosave and conflicts | Authenticated draft editor implemented in /videos → Edit idea. Topic, notes and voice persist with version checks. Two-owner API checks, stale edits, invalid input, browser reload, failed-save retention and retry passed. |
-| F08 | Idea and brainstorming UI | Basic notebook exists. Gemini suggestions and draft integration remain. |
+| F08 | Idea and brainstorming UI | Implemented in /videos → Edit idea. Production build passed. Controlled-response browser verification covers suggestion use, autosave and failure retention. Live Gemini returned 503 UNAVAILABLE; ElevenLabs voice reads returned 401 missing_permissions. Provider acceptance remains blocked. |
 | F09 | Storyboard generation backend | Planned. Validate generated scenes and recover from provider failures. |
 | F10 | Combined storyboard and script review | Design only. Implement scene editing and narration review. |
 | F11 | Conversational revisions and approval | Planned. Bind approval to an exact revision. |
@@ -130,3 +130,9 @@ The production server already running on port 3000 returned 404 for /videos whil
 ## F07 · Persisted idea drafts
 
 Open My videos and expand Edit idea on a project. Edits save after a short pause. Failed saves preserve the current input, and stale versions require reviewing the saved draft. Existing project records use their title as the initial topic. Verified the production build and isolated Atlas API checks for ownership, persistence, invalid input and revision conflicts. Headless Edge checks covered mobile editing, reload persistence, retained input after a simulated 503, retry and the existing library controls. Voice selection previews and Gemini brainstorming remain F08.
+
+## F08 · Brainstorming and voice preview integration · 30 November 2026
+
+Open My videos, expand Edit idea and choose Suggest ideas. Three suggestions can replace the topic and notes after confirmation and persist through the existing autosave API. Narration voice options use the configured ElevenLabs voices and their preview URLs. Existing drafts retain their selected voice when previews are unavailable.
+
+The production build and TypeScript check passed. Live provider checks found Gemini unavailable and the ElevenLabs key missing voice-read permission. The browser flow was checked with controlled provider responses and isolated Atlas test data. Live generation and audio playback remain pending provider recovery and permission changes. The implementation is a local authenticated feature, with hosted integration pending. Reusable live-provider verification is in scripts/check-brainstorm.mjs.
