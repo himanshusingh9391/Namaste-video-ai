@@ -17,7 +17,7 @@ The following sequence follows the F00–F22 backlog. Status reflects this check
 | F06 | My videos library | Authenticated /videos library verified with isolated Atlas data and headless Edge. Mobile create/rename/delete dialogs, stage and empty filters, desktop 12-to-13 pagination, failed-list retry and production build passed. |
 | F07 | Idea draft persistence, autosave and conflicts | Authenticated draft editor implemented in /videos → Edit idea. Topic, notes and voice persist with version checks. Two-owner API checks, stale edits, invalid input, browser reload, failed-save retention and retry passed. |
 | F08 | Idea and brainstorming UI | Authenticated feature complete. Gemini suggestions, ElevenLabs voice preview lookup and applying a suggestion to the saved draft passed against live providers and an isolated Atlas database. |
-| F09 | Storyboard generation backend | Planned. Validate generated scenes and recover from provider failures. |
+| F09 | Storyboard generation backend | Authenticated feature complete. Live Gemini planning generates a validated 5–8 scene, 60–90 second storyboard, saves it to the owner project and rejects stale requests. Production build and isolated Atlas test passed. |
 | F10 | Combined storyboard and script review | Design only. Implement scene editing and narration review. |
 | F11 | Conversational revisions and approval | Planned. Bind approval to an exact revision. |
 | F12 | Private Cloudinary asset adapter and media access | Planned. Verify authenticated upload and read, owner-only access, expiring delivery and missing-asset handling in the existing Cloudinary account. |
@@ -136,3 +136,7 @@ Open My videos and expand Edit idea on a project. Edits save after a short pause
 Open My videos, expand Edit idea and choose Suggest ideas. Three suggestions can replace the topic and notes after confirmation and persist through the existing autosave API. Narration voice options use the configured ElevenLabs voices and their preview URLs. Existing drafts retain their selected voice when previews are unavailable.
 
 The production build and TypeScript check passed. Gemini uses gemini-3-flash-preview with bounded reasoning and output. ElevenLabs Voices Read permission is enabled on the existing key. Live end-to-end checks generated three suggestions, downloaded a preview and saved the selected topic, notes and voice. The implementation is an authenticated feature. Hosted integration remains pending. Reusable live-provider verification is in scripts/check-brainstorm.mjs.
+
+## F09 · Storyboard planning · 30 November 2026
+
+In My videos, open Edit idea and choose Create storyboard after the draft saves. Gemini returns a bounded, JSON-only plan. The server validates scene count, narration, on-screen text, visual description, individual timings and the 60–90 second total before saving it. Errors leave the existing idea untouched. Live test generated a six-scene plan, verified the saved storyboard and checked stale-version protection. This is an authenticated planning feature. Job orchestration and hosted rendering remain later features.
