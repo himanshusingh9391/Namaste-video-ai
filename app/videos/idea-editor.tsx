@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 type Draft = {topic:string;notes:string;voiceId:string};
 type Snapshot = {draft:Draft;draftVersion:number};
+type Scene = {id:string;narration:string;onScreenText:string;visualDescription:string;durationSeconds:number};
 export function IdeaEditor({id}: {id:string}) {
   const [opened,setOpened] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
@@ -21,7 +22,8 @@ function DraftEditor({id}: {id:string}) {
   const [blocked,setBlocked] = useState(false);
   const [retry,setRetry] = useState(0);
   const [planning,setPlanning] = useState(false);
-  const [storyboard,setStoryboard] = useState<{totalDurationSeconds:number;scenes:{id:string;narration:string;onScreenText:string;visualDescription:string;durationSeconds:number}[]} | null>(null);
+  const [storyboard,setStoryboard] = useState<{totalDurationSeconds:number;scenes:Scene[]} | null>(null);
+  const [reviewError,setReviewError] = useState('');
   const saving = useRef(false);
   async function load() {
     try {
@@ -70,8 +72,24 @@ function DraftEditor({id}: {id:string}) {
       const response=await fetch('/api/projects/'+id+'/plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expectedVersion:snapshot.draftVersion})});
       if (!response.ok) throw Error();
       const result=await response.json();
-      setStoryboard(result);setSnapshot({...snapshot,draftVersion:result.draftVersion});setMessage('Storyboard saved');
+      setStoryboard(result);setSnapshot({...snapshot,draftVersion:result.draftVersion});setMessage('Storyboard saved');setReviewError('');
     } catch {setMessage('Storyboard generation failed. Your saved idea is unchanged. Try again.');}
+    finally {setPlanning(false);}
+  }
+  function editScene(index:number,field:keyof Omit<Scene,'id'>,value:string) {
+    if(!storyboard) return;
+    const scenes=storyboard.scenes.map((scene,current)=>current===index?{...scene,[field]:field==='durationSeconds'?Number(value):value}:scene);
+    setStoryboard({...storyboard,scenes,totalDurationSeconds:scenes.reduce((sum,scene)=>sum+scene.durationSeconds,0)});
+  }
+  async function saveStoryboard() {
+    if(!storyboard||!snapshot) return;
+    setPlanning(true);setReviewError('');
+    try {
+      const response=await fetch('/api/projects/'+id+'/scenes',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({expectedVersion:snapshot.draftVersion,scenes:storyboard.scenes})});
+      if(!response.ok) throw Error();
+      const result=await response.json();
+      setStoryboard({...storyboard,totalDurationSeconds:result.totalDurationSeconds});setSnapshot({...snapshot,draftVersion:result.draftVersion});setMessage('Storyboard saved');
+    } catch {setReviewError('Could not save the storyboard. Your edits remain here. Reload the project before retrying if another tab changed it.');}
     finally {setPlanning(false);}
   }
   return <section className="block"><h2>Idea draft</h2>
@@ -80,7 +98,12 @@ function DraftEditor({id}: {id:string}) {
     <Brainstorm id={id} idea={{topic:draft.topic,notes:draft.notes}} voiceId={draft.voiceId} onVoice={voiceId=>setDraft({...draft,voiceId})} onUse={idea=>setDraft({...draft,...idea})}/>
     <p><button disabled={planning || dirty || blocked || !draft.topic.trim()} onClick={plan}>{planning?'Creating storyboard…':'Create storyboard'}</button></p>
     {dirty && <p>Save the idea before creating a storyboard.</p>}
-    {storyboard && <section><h3>Storyboard · {storyboard.totalDurationSeconds}s</h3>{storyboard.scenes.map(scene=><article key={scene.id}><h4>{scene.id} · {scene.durationSeconds}s</h4><p>{scene.narration}</p><p>{scene.onScreenText}</p><p>{scene.visualDescription}</p></article>)}</section>}
+    {storyboard && <section><h3>Storyboard · {storyboard.totalDurationSeconds}s</h3>{storyboard.scenes.map((scene,index)=><article key={scene.id}><h4>{scene.id}</h4>
+      <label htmlFor={fieldId+'-narration-'+index}>Narration</label><textarea id={fieldId+'-narration-'+index} value={scene.narration} onChange={e=>editScene(index,'narration',e.target.value)}/>
+      <label htmlFor={fieldId+'-caption-'+index}>On-screen text</label><input id={fieldId+'-caption-'+index} value={scene.onScreenText} onChange={e=>editScene(index,'onScreenText',e.target.value)}/>
+      <label htmlFor={fieldId+'-visual-'+index}>Visual description</label><textarea id={fieldId+'-visual-'+index} value={scene.visualDescription} onChange={e=>editScene(index,'visualDescription',e.target.value)}/>
+      <label htmlFor={fieldId+'-duration-'+index}>Estimate seconds</label><input id={fieldId+'-duration-'+index} type="number" min="4" max="25" value={scene.durationSeconds} onChange={e=>editScene(index,'durationSeconds',e.target.value)}/>
+    </article>)}<button disabled={planning} onClick={saveStoryboard}>{planning?'Saving storyboard…':'Save storyboard edits'}</button>{reviewError&&<p role="alert">{reviewError}</p>}</section>}
     <p role="status">{message}</p>
     {blocked && <><button onClick={()=>{setBlocked(false);setRetry(v=>v+1);}}>Retry save</button>
       <button onClick={()=>{if(window.confirm('Replace your current input with the saved version?')) void load();}}>Load saved version</button></>}

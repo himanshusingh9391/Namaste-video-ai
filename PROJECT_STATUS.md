@@ -18,7 +18,7 @@ The following sequence follows the F00–F22 backlog. Status reflects this check
 | F07 | Idea draft persistence, autosave and conflicts | Authenticated draft editor implemented in /videos → Edit idea. Topic, notes and voice persist with version checks. Two-owner API checks, stale edits, invalid input, browser reload, failed-save retention and retry passed. |
 | F08 | Idea and brainstorming UI | Authenticated feature complete. Gemini suggestions, ElevenLabs voice preview lookup and applying a suggestion to the saved draft passed against live providers and an isolated Atlas database. |
 | F09 | Storyboard generation backend | Authenticated feature complete. Live Gemini planning generates a validated 5–8 scene, 60–90 second storyboard, saves it to the owner project and rejects stale requests. Production build and isolated Atlas test passed. |
-| F10 | Combined storyboard and script review | Design only. Implement scene editing and narration review. |
+| F10 | Combined storyboard and script review | Authenticated feature complete. Storyboard cards support editing narration, on-screen text, visual description and timing, show the total estimate, and save validated revisions. Live Gemini plan and isolated Atlas review checks passed. |
 | F11 | Conversational revisions and approval | Planned. Bind approval to an exact revision. |
 | F12 | Private Cloudinary asset adapter and media access | Planned. Verify authenticated upload and read, owner-only access, expiring delivery and missing-asset handling in the existing Cloudinary account. |
 | F13 | Durable generation jobs | Planned. Verify retry, cancellation and duplicate delivery. |
@@ -140,3 +140,6 @@ The production build and TypeScript check passed. Gemini uses gemini-3-flash-pre
 ## F09 · Storyboard planning · 30 November 2026
 
 In My videos, open Edit idea and choose Create storyboard after the draft saves. Gemini returns a bounded, JSON-only plan. The server validates scene count, narration, on-screen text, visual description, individual timings and the 60–90 second total before saving it. Errors leave the existing idea untouched. Live test generated a six-scene plan, verified the saved storyboard and checked stale-version protection. This is an authenticated planning feature. Job orchestration and hosted rendering remain later features.
+## F10 · Storyboard review · 30 November 2026
+
+Open My videos, expand Edit idea and create a storyboard. The generated scene cards display narration, on-screen text, visual instructions and per-scene timing. Edit the card fields and choose Save storyboard edits. The service validates the five-to-eight scene boundary and 60–90 second total before committing a new version. Live end-to-end verification generated a storyboard, saved a changed on-screen caption and checked stale revision and invalid timing rejection. Conversational scene revisions, compare/apply and immutable approval are F11.
