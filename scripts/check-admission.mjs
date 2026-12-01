@@ -34,6 +34,10 @@ try {
   const login=await post('sign-in/email',{email,password});
   assert.equal(login.status,200);
   const cookie=login.headers.getSetCookie().map(v=>v.split(';')[0]).join('; ');
+  if(process.argv.includes('--revisions')) {
+    const {checkRevisions}=await import('./check-revisions.mjs');
+    await checkRevisions(base,cookie,db);
+  }
   if(process.argv.includes('--projects')) {
     // Let the previous password-setup attempts leave the authentication throttle window.
     await new Promise(resolve => setTimeout(resolve, 61000));
@@ -48,6 +52,12 @@ try {
     console.log('Verified project ownership, validation, pagination, revision conflicts, deletion and creation replay.');
   }
   const get=path=>fetch(base+path,{headers:{cookie},redirect:'manual'});
+  if(process.argv.includes('--manual')) {
+    console.log('Temporary browser test account:',JSON.stringify({url:base+'/videos',email,password}));
+    console.log('Press Enter after the browser walkthrough to clean up the isolated database.');
+    await new Promise(resolve=>process.stdin.once('data',resolve));
+    process.stdin.pause();
+  }
   assert.equal((await get('/dashboard')).status,200);
   const entry = await get('/sign-in');
   assert.equal(new URL(entry.headers.get('location'),base).pathname,'/dashboard');
