@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 type Draft = {topic:string;notes:string;voiceId:string};
 type Snapshot = {draft:Draft;draftVersion:number};
 type Scene = {id:string;narration:string;onScreenText:string;visualDescription:string;durationSeconds:number};
+type Job = {id:string;kind:string;status:'queued'|'running'|'succeeded'|'failed'|'cancelled'|'stale';progress:number;attempt:number;active:boolean;error:string|null;result:{scenes?:Scene[];totalDurationSeconds?:number;draftVersion?:number}|null};
 export function IdeaEditor({id}: {id:string}) {
   const [opened,setOpened] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
@@ -22,6 +23,7 @@ function DraftEditor({id}: {id:string}) {
   const [blocked,setBlocked] = useState(false);
   const [retry,setRetry] = useState(0);
   const [planning,setPlanning] = useState(false);
+  const [job,setJob] = useState<Job|null>(null);
   const [storyboard,setStoryboard] = useState<{totalDurationSeconds:number;scenes:Scene[]} | null>(null);
   const [reviewError,setReviewError] = useState('');
   const [revisionInstruction,setRevisionInstruction] = useState('');
@@ -40,9 +42,26 @@ function DraftEditor({id}: {id:string}) {
       setStoryboard(scenes.length?{scenes,totalDurationSeconds:scenes.reduce((sum,scene)=>sum+scene.durationSeconds,0)}:null);
       setSavedScenes(JSON.stringify(scenes));setProposal(null);setRestoreId(null);
       setDraft(loaded);setBlocked(false);setMessage('Saved');
+      const jobResponse=await fetch('/api/projects/'+id+'/jobs');
+      if(jobResponse.ok)setJob((await jobResponse.json()).job);
     } catch {setMessage('Could not load this project.');}
   }
   useEffect(()=>{void load();},[id]);
+  useEffect(()=>{
+    if(!job?.active)return;
+    const timer=window.setTimeout(async()=>{
+      try {
+        const response=await fetch('/api/jobs/'+job.id);
+        if(!response.ok)throw Error();
+        const next:Job=await response.json();
+        setJob(next);
+        if(next.status==='succeeded') {await load();setMessage('Storyboard saved');}
+        if(next.status==='failed') setMessage(next.error ?? 'Storyboard generation failed. You can retry.');
+        if(next.status==='cancelled') setMessage('Storyboard generation cancelled. Your saved idea is unchanged.');
+      } catch {setMessage('Could not refresh generation status. Retry when connected.');}
+    },1500);
+    return ()=>window.clearTimeout(timer);
+  },[job,id]);
   const dirty=Boolean(draft && snapshot && JSON.stringify(draft)!==JSON.stringify(snapshot.draft));
   const scenesDirty=Boolean(storyboard&&JSON.stringify(storyboard.scenes)!==savedScenes);
   useEffect(()=>{
@@ -77,12 +96,24 @@ function DraftEditor({id}: {id:string}) {
     if (!snapshot || dirty || blocked) return;
     setPlanning(true);setMessage('Creating storyboard…');
     try {
-      const response=await fetch('/api/projects/'+id+'/plans',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({expectedVersion:snapshot.draftVersion})});
+      const response=await fetch('/api/projects/'+id+'/jobs',{method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':crypto.randomUUID()},body:JSON.stringify({expectedVersion:snapshot.draftVersion})});
       if (!response.ok) throw Error();
-      const result=await response.json();
-      setSavedScenes(JSON.stringify(result.scenes));setProposal(null);setRestoreId(null);
-      setStoryboard(result);setSnapshot({...snapshot,draftVersion:result.draftVersion});setMessage('Storyboard saved');setReviewError('');
+      setJob(await response.json());setMessage('Storyboard generation queued');setReviewError('');
     } catch {setMessage('Storyboard generation failed. Your saved idea is unchanged. Try again.');}
+    finally {setPlanning(false);}
+  }
+  async function cancelJob() {
+    if(!job)return;
+    setPlanning(true);
+    try {const response=await fetch('/api/jobs/'+job.id,{method:'DELETE'});if(!response.ok)throw Error();setJob(await response.json());setMessage('Storyboard generation cancelled. Your saved idea is unchanged.');}
+    catch {setReviewError('Could not cancel the generation. Refresh its status and try again.');}
+    finally {setPlanning(false);}
+  }
+  async function retryJob() {
+    if(!job)return;
+    setPlanning(true);setReviewError('');
+    try {const response=await fetch('/api/jobs/'+job.id+'/retry',{method:'POST',headers:{'Idempotency-Key':crypto.randomUUID()}});if(!response.ok)throw Error();setJob(await response.json());setMessage('Storyboard generation queued for retry.');}
+    catch {setReviewError('Could not retry this generation. Refresh its status and try again.');}
     finally {setPlanning(false);}
   }
   function editScene(index:number,field:keyof Omit<Scene,'id'>,value:string) {
@@ -128,7 +159,8 @@ function DraftEditor({id}: {id:string}) {
     <label htmlFor={fieldId+"-topic"}>Topic</label><input id={fieldId+"-topic"} maxLength={160} value={draft.topic} onChange={e=>setDraft({...draft,topic:e.target.value})}/>
     <label htmlFor={fieldId+"-notes"}>Notes</label><textarea id={fieldId+"-notes"} maxLength={20000} value={draft.notes} onChange={e=>setDraft({...draft,notes:e.target.value})}/>
     <Brainstorm id={id} idea={{topic:draft.topic,notes:draft.notes}} voiceId={draft.voiceId} onVoice={voiceId=>setDraft({...draft,voiceId})} onUse={idea=>setDraft({...draft,...idea})}/>
-    <p><button disabled={planning || dirty || scenesDirty || blocked || !draft.topic.trim()} onClick={plan}>{planning?'Creating storyboard…':'Create storyboard'}</button></p>
+    <p><button disabled={planning || Boolean(job?.active) || dirty || scenesDirty || blocked || !draft.topic.trim()} onClick={plan}>{planning?'Creating storyboard…':'Create storyboard'}</button></p>
+    {job&&<section aria-live="polite"><p>Storyboard job · {job.status} · attempt {job.attempt}{job.active?' · '+job.progress+'%':''}</p>{job.active&&<button disabled={planning} onClick={cancelJob}>Cancel generation</button>}{job.status==='failed'&&<button disabled={planning} onClick={retryJob}>Retry generation</button>}{job.error&&<p role="alert">{job.error}</p>}</section>}
     {dirty && <p>Save the idea before creating a storyboard.</p>}
     {storyboard && <section><h3>Storyboard · {storyboard.totalDurationSeconds}s</h3>{storyboard.scenes.map((scene,index)=><article key={scene.id}><h4>{scene.id}</h4>
       <label htmlFor={fieldId+'-narration-'+index}>Narration</label><textarea id={fieldId+'-narration-'+index} value={scene.narration} onChange={e=>editScene(index,'narration',e.target.value)}/>

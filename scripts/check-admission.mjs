@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 const id = randomUUID().replaceAll('-', '').slice(0,24);
 const dbName = 'namaste_qa_' + id;
-const uri = new URL(process.env.TEST_MONGODB_URI ?? 'mongodb://127.0.0.1:27017/?replicaSet=rs0');
+const uri = new URL(process.env.TEST_MONGODB_URI ?? process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/?replicaSet=rs0');
 uri.pathname = '/' + dbName;
 const base = 'http://127.0.0.1:3107';
 const env = { ...process.env, MONGODB_URI: uri.href, BETTER_AUTH_URL: base, BETTER_AUTH_SECRET: randomUUID() };
@@ -41,6 +41,10 @@ try {
   if(process.argv.includes('--assets')) {
     const {checkAssets}=await import('./check-assets.mjs');
     await checkAssets(base,cookie,db);
+  }
+  if(process.argv.includes('--jobs')) {
+    const {checkJobs}=await import('./check-jobs.mjs');
+    await checkJobs(base,cookie,db);
   }
   if(process.argv.includes('--projects')) {
     // Let the previous password-setup attempts leave the authentication throttle window.

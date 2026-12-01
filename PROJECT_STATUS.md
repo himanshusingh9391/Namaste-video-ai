@@ -21,7 +21,7 @@ The following sequence follows the F00–F22 backlog. Status reflects this check
 | F10 | Combined storyboard and script review | Authenticated feature complete. Storyboard cards support editing narration, on-screen text, visual description and timing, show the total estimate, and save validated revisions. Live Gemini plan and isolated Atlas review checks passed. |
 | F11 | Conversational revisions and approval | Authenticated local feature verified. Transactional apply/discard, immediate restore, changed-field comparison and immutable version approval. |
 | F12 | Private Cloudinary asset adapter and media access | Implemented; live Cloudinary upload/read, expiry, privacy, ownership and missing-asset checks passed. |
-| F13 | Durable generation jobs | Planned. Verify retry, cancellation and duplicate delivery. |
+| F13 | Durable storyboard generation jobs | Implemented; authenticated enqueue, status polling, cancellation and retry verified locally; duplicate delivery is guarded by queued-state claiming and Inngest event idempotency. |
 | F14 | Hosted rendering | Local water-cycle prototype exists. Hosted rendering remains. |
 | F15 | Video review, approval and download | Planned. Play real media, select and approve an exact version, and export it. |
 | F16 | Caption and video revisions | Planned. Rerender caption edits, route spoken changes to storyboard review and retain previous output. |
@@ -159,3 +159,9 @@ Server entry points: POST `/api/projects/:id/assets` accepts raw PNG/JPEG/WebP/M
 Configured the existing Cloudinary account using ignored local environment variables. Production build and TypeScript passed. `scripts/check-admission.mjs --assets` passed against a disposable live Cloudinary image and isolated MongoDB database: authenticated upload/read, anonymous denial, cross-owner denial, expired signature, unsigned URL denial, deleted-project denial and missing-provider-asset response. Test media and database were removed. The official SDK is installed; a compatible cross-spawn patch also resolves the dependency audit warning (zero vulnerabilities after update).
 
 This is a live provider-backed API feature; asset upload UI, hosted rendering and storage garbage collection are not included. Failed/interrupted upload records remain identifiable for later reconciliation and cannot be read. F13 durable jobs follows next.
+
+## F13 · Durable storyboard generation jobs · 1 December 2026
+
+Entry point: My videos → Edit idea → Create storyboard. The request commits an owner-scoped queued job before attempting Inngest delivery, then the editor polls its status. One active storyboard job is allowed per project. Repeating the creation key returns the accepted job; repeated worker events only claim queued work, and the transactional completion check preserves a newer draft or a cancellation. A creator can cancel an active job or retry a failed job with a fresh attempt; retries are themselves idempotent. The Inngest recovery function scans undelivered queued jobs once per minute.
+
+Verified TypeScript and production build. `scripts/check-admission.mjs --jobs` runs against an isolated replica-set database and checks accepted-job replay, one-active-job enforcement, cancellation, retry increment and replay-safe retry. The worker's queued-state claim and fixed Inngest event ID make duplicate event delivery a no-op after the first claim. The UI exposes queued/running state, cancel and retry controls. This slice makes storyboard planning durable; hosted voice, render and upload work remain F14.
