@@ -20,7 +20,7 @@ The following sequence follows the F00–F22 backlog. Status reflects this check
 | F09 | Storyboard generation backend | Authenticated feature complete. Live Gemini planning generates a validated 5–8 scene, 60–90 second storyboard, saves it to the owner project and rejects stale requests. Production build and isolated Atlas test passed. |
 | F10 | Combined storyboard and script review | Authenticated feature complete. Storyboard cards support editing narration, on-screen text, visual description and timing, show the total estimate, and save validated revisions. Live Gemini plan and isolated Atlas review checks passed. |
 | F11 | Conversational revisions and approval | Authenticated local feature verified. Transactional apply/discard, immediate restore, changed-field comparison and immutable version approval. |
-| F12 | Private Cloudinary asset adapter and media access | Planned. Verify authenticated upload and read, owner-only access, expiring delivery and missing-asset handling in the existing Cloudinary account. |
+| F12 | Private Cloudinary asset adapter and media access | Implemented; live Cloudinary upload/read, expiry, privacy, ownership and missing-asset checks passed. |
 | F13 | Durable generation jobs | Planned. Verify retry, cancellation and duplicate delivery. |
 | F14 | Hosted rendering | Local water-cycle prototype exists. Hosted rendering remains. |
 | F15 | Video review, approval and download | Planned. Play real media, select and approve an exact version, and export it. |
@@ -151,3 +151,11 @@ Entry point: My videos → Edit idea. Request a change, inspect changed fields, 
 Verified production build, application and prototype TypeScript checks. `scripts/check-admission.mjs --revisions` uses an isolated database to verify stale/replayed actions, competing apply/discard, restore, owner isolation and immutable approval, plus admission/session checks. `--manual` holds that temporary server for an interactive walkthrough. Chrome walkthrough passed caption edit/save, live Gemini proposal, changed-field comparison, apply, restore, approval and refresh persistence. Test accounts and database are removed after the walkthrough.
 
 This is an authenticated local feature, not hosted rendering. Pending proposals and the immediate restore control currently last for the editor session; database records persist but a history browser is not included. Hosted integration and mobile visual polish remain pending. F12 Cloudinary assets and F13 durable generation follow separately.
+
+## F12 · Private Cloudinary assets · 1 December 2026
+
+Server entry points: POST `/api/projects/:id/assets` accepts raw PNG/JPEG/WebP/MP4/MP3/WAV bytes up to 20 MiB; GET `/api/assets/:id` streams media after session, asset-owner and undeleted-project checks. Uploads use Cloudinary's authenticated delivery type. Signed download links remain server-side, expire after ten minutes and are never cached by the application. This window tolerates the approximately four-minute clock difference observed between this development computer and Cloudinary. Hosted machines should use synchronized clocks.
+
+Configured the existing Cloudinary account using ignored local environment variables. Production build and TypeScript passed. `scripts/check-admission.mjs --assets` passed against a disposable live Cloudinary image and isolated MongoDB database: authenticated upload/read, anonymous denial, cross-owner denial, expired signature, unsigned URL denial, deleted-project denial and missing-provider-asset response. Test media and database were removed. The official SDK is installed; a compatible cross-spawn patch also resolves the dependency audit warning (zero vulnerabilities after update).
+
+This is a live provider-backed API feature; asset upload UI, hosted rendering and storage garbage collection are not included. Failed/interrupted upload records remain identifiable for later reconciliation and cannot be read. F13 durable jobs follows next.

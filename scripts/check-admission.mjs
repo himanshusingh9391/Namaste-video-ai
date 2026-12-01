@@ -38,6 +38,10 @@ try {
     const {checkRevisions}=await import('./check-revisions.mjs');
     await checkRevisions(base,cookie,db);
   }
+  if(process.argv.includes('--assets')) {
+    const {checkAssets}=await import('./check-assets.mjs');
+    await checkAssets(base,cookie,db);
+  }
   if(process.argv.includes('--projects')) {
     // Let the previous password-setup attempts leave the authentication throttle window.
     await new Promise(resolve => setTimeout(resolve, 61000));
