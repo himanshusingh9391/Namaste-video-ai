@@ -55,10 +55,10 @@ function DraftEditor({id}: {id:string}) {
         if(!response.ok)throw Error();
         const next:Job=await response.json();
         setJob(next);
-        if(next.status==='succeeded') {await load();setMessage('Storyboard saved');}
+        if(next.status==='succeeded') {setBlocked(true);setMessage('Storyboard saved. Your current input is preserved. Load the saved version to review the result.');}
         if(next.status==='failed') setMessage(next.error ?? 'Storyboard generation failed. You can retry.');
         if(next.status==='cancelled') setMessage('Storyboard generation cancelled. Your saved idea is unchanged.');
-      } catch {setMessage('Could not refresh generation status. Retry when connected.');}
+      } catch {setMessage('Could not refresh generation status. Retrying…');setJob(current=>current?{...current}:current);}
     },1500);
     return ()=>window.clearTimeout(timer);
   },[job,id]);

@@ -76,16 +76,17 @@ export function Library() {
 
   return <><header className="section-head"><p>My workspace</p><h1>My videos</h1></header>
     <section className="block">
-      <button className="action" onClick={() => open('create')}>Create project</button>
-      <label> Stage <select value={filter} onChange={event=>setFilter(event.target.value)}>
+      <div className="library-controls"><button className="action" onClick={() => open('create')}>Create project</button>
+      <label className="library-filter">Stage <select value={filter} onChange={event=>setFilter(event.target.value)}>
         <option value="">All stages</option><option value="idea">Idea</option><option value="storyboard">Storyboard</option><option value="render">Render</option>
-      </select></label>
-      {items.map(project => <article className="block" key={project.id}><h2>{project.title}</h2><p>{project.lastStage}</p>
-        <button onClick={()=>open('rename',project)}>Rename</button> <button onClick={()=>open('delete',project)}>Delete</button>
+      </select></label></div>
+      <div className="project-list">{items.map(project => <article className="project-card" key={project.id}><div><h2>{project.title}</h2><p>{project.lastStage}</p></div>
+        <div className="project-actions"><button onClick={()=>open('rename',project)}>Rename</button> <button onClick={()=>open('delete',project)}>Delete</button></div>
       <IdeaEditor id={project.id}/></article>)}
+      </div>
       {busy && <p role="status">Loading projects…</p>}
       {error && <p role="alert">{error} <button onClick={()=>load(cursor ?? undefined)}>Retry</button></p>}
-      {!busy && !error && !items.length && <p>{filter ? 'No projects at this stage.' : 'Your projects will appear here.'}</p>}
+      {!busy && !error && !items.length && <p className="empty-library">{filter ? 'No projects at this stage.' : 'Your projects will appear here.'}</p>}
       {!error && cursor && <button disabled={busy} onClick={()=>load(cursor)}>Load more</button>}
     </section>
     <dialog ref={dialog} aria-labelledby="project-dialog-title" onCancel={event=>{if(saving)event.preventDefault();}}>

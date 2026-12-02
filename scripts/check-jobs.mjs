@@ -31,5 +31,9 @@ export async function checkJobs(base,cookie,db) {
   const retryDuplicate=await retry();
   assert.equal(retryDuplicate.status,202,'repeat retry key');
   assert.equal((await retryDuplicate.json()).id,accepted.id,'retry delivery is idempotent');
+  await db.collection('generationJobs').updateOne({_id:(await import('mongodb')).ObjectId.createFromHexString(accepted.id)},{$set:{status:'failed',active:false}});
+  const lateReplay=await retry();
+  assert.equal(lateReplay.status,202,'retry replay after completion');
+  assert.equal((await lateReplay.json()).attempt,2,'late replay must not start another billed attempt');
   console.log('Verified durable job creation replay, one-active-job guard, cancellation and retry replay.');
 }

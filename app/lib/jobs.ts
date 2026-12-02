@@ -11,10 +11,10 @@ export async function ensureJobIndexes() {
 export function publicJob(job:Record<string,any>) {
   return {id:String(job._id),kind:job.kind,status:job.status,progress:job.progress,attempt:job.attempt ?? 1,active:job.active,error:job.error ?? null,result:job.result ?? null};
 }
-export async function finishStoryboard(jobId:string,result:{scenes:Scene[];totalDurationSeconds:number}) {
+export async function finishStoryboard(jobId:string,result:{scenes:Scene[];totalDurationSeconds:number},attempt:number) {
   const session=databaseClient().startSession();
   try {return await session.withTransaction(async()=>{
-    const job=await jobs().findOne({_id:new ObjectId(jobId),active:true},{session});
+    const job=await jobs().findOne({_id:new ObjectId(jobId),active:true,attempt},{session});
     if(!job)return {status:'inactive'};
     const now=new Date();
     const saved=await projects().updateOne({_id:job.projectId,ownerId:job.ownerId,deletedAt:{$exists:false},draftVersion:job.baseVersion},{$set:{'draft.scenes':result.scenes,lastStage:'storyboard',updatedAt:now},$inc:{draftVersion:1}},{session});

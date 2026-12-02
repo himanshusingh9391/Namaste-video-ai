@@ -21,7 +21,7 @@ The following sequence follows the F00–F22 backlog. Status reflects this check
 | F10 | Combined storyboard and script review | Authenticated feature complete. Storyboard cards support editing narration, on-screen text, visual description and timing, show the total estimate, and save validated revisions. Live Gemini plan and isolated Atlas review checks passed. |
 | F11 | Conversational revisions and approval | Authenticated local feature verified. Transactional apply/discard, immediate restore, changed-field comparison and immutable version approval. |
 | F12 | Private Cloudinary asset adapter and media access | Implemented; live Cloudinary upload/read, expiry, privacy, ownership and missing-asset checks passed. |
-| F13 | Durable storyboard generation jobs | Implemented; authenticated enqueue, status polling, cancellation and retry verified locally; duplicate delivery is guarded by queued-state claiming and Inngest event idempotency. |
+| F13 | Durable storyboard generation jobs | Authenticated enqueue, status polling, cancellation and retry verified locally. Worker retries use durable claiming and attempt-specific event IDs; completion callbacks are fenced by attempt. Hosted Inngest execution and failure-injection checks remain. |
 | F14 | Hosted rendering | Local water-cycle prototype exists. Hosted rendering remains. |
 | F15 | Video review, approval and download | Planned. Play real media, select and approve an exact version, and export it. |
 | F16 | Caption and video revisions | Planned. Rerender caption edits, route spoken changes to storyboard review and retain previous output. |
@@ -64,6 +64,18 @@ Run `npm run db:setup` with MONGODB_URI set to the intended database. The comman
 - Billing remains outside the pilot. Public email onboarding and AI brainstorming are now included in the delivery order above.
 
 ## Change history
+
+### 2 December 2026 — generation retry review
+
+Reviewed the pending F13 worker changes. Claiming is now a separate durable step, retries use distinct attempt IDs, and old attempt callbacks cannot finish a newer attempt. Retry-key replay remains idempotent after failure. The editor preserves local input when a job completes and resumes polling after temporary network failures. Entry point: `/videos` → Edit idea → Create storyboard.
+
+Verification: TypeScript, final production build and isolated Atlas job API checks passed, including creation replay, one-active-job protection, cancellation and retry replay after failure. The earlier admission regression passed. Manual Chrome testing signed into the isolated account, opened `/videos`, expanded the draft editor, retried the failed job to attempt 3, and cancelled it successfully with visible status feedback. Hosted worker failure injection and tablet/mobile browser acceptance remain pending. F14 hosted rendering is not yet implemented or deployed.
+
+### 2 December 2026 — workspace responsive UI polish
+
+The authenticated workspace now uses higher-contrast layered surfaces, clearer selected navigation, consistent form controls, stronger focus treatment, and compact project-library cards with grouped actions. The visual direction takes cues from the reviewed reference's Cinema-style dark, editorial layout while retaining this application's navigation and authenticated workflow.
+
+Verified locally: TypeScript and production build passed; source review confirms dedicated desktop rail, tablet sticky-menu, and single-column phone project-card rules. A live desktop browser walkthrough was blocked before navigation because the shared Chrome window reported concurrent user input, and local loopback requests did not complete while Turbopack was waiting for concurrent filesystem changes. This change therefore does not claim an interactive desktop/tablet/mobile or authenticated-flow pass. Run `npm run dev`, open `/sign-in` and then sign in with an invited account to complete that manual matrix. This is local UI polish only; F13/F14 logic and hosted integration remain separate work.
 
 ### 2026-11-26 — first application slice
 
@@ -161,6 +173,8 @@ Configured the existing Cloudinary account using ignored local environment varia
 This is a live provider-backed API feature; asset upload UI, hosted rendering and storage garbage collection are not included. Failed/interrupted upload records remain identifiable for later reconciliation and cannot be read. F13 durable jobs follows next.
 
 ## F13 · Durable storyboard generation jobs · 1 December 2026
+
+Review follow-up, 2 December: separated durable job claiming from the retryable provider step, added attempt-specific event deduplication, and fenced completion/failure callbacks by attempt. This fixes stalled automatic retries and suppressed manual retries. Inngest remains on the current 4.27.0 SDK; tested older versions introduced additional advisories and were rejected. Dependency advisories remain unresolved; hosted worker execution and failure-injection verification are still pending. F14 has not yet been implemented or manually verified.
 
 Entry point: My videos → Edit idea → Create storyboard. The request commits an owner-scoped queued job before attempting Inngest delivery, then the editor polls its status. One active storyboard job is allowed per project. Repeating the creation key returns the accepted job; repeated worker events only claim queued work, and the transactional completion check preserves a newer draft or a cancellation. A creator can cancel an active job or retry a failed job with a fresh attempt; retries are themselves idempotent. The Inngest recovery function scans undelivered queued jobs once per minute.
 
