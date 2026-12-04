@@ -1,4 +1,5 @@
 import {setupJobs} from '../src/jobs/setup';
+import {setupVideos} from '../src/videos/setup';
 import {setupStorage} from '../src/storage/setup';
 import {setupStoryboardApprovals} from '../src/storyboards/approval-setup';
 import {setupStoryboardSnapshots} from '../src/storyboards/snapshot-setup';
@@ -53,6 +54,7 @@ try {
   await setupIdeas(db);
   await setupStoryboards(db); await setupStoryboardQueue(db); await setupEditableDrafts(db); await setupStoryboardRevisions(db);await setupStoryboardSnapshots(db);await setupStoryboardApprovals(db);await setupStorage(db);await setupJobs(db);
   await setupAuth(db, client, config);
+  await setupVideos(db);
   await provisionUser(db, client, config, input);
   // Explicit environment wins over any web env file. Do not inherit provider or migration credentials.
   const env: NodeJS.ProcessEnv = { PATH: process.env.PATH, HOME: process.env.HOME, TMPDIR: process.env.TMPDIR,

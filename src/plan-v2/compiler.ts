@@ -45,6 +45,10 @@ function speechClock(a:Alignment) {
 export function compileV2(raw:unknown, context:{notes:string;voicePreset:string}, speech:Record<string,MeasuredSpeech>, fixture=false):RenderTimeline {
   const plan=validateStoryboard(raw,context).content;
   if(Object.keys(speech).length!==plan.scenes.length)throw Error('SPEECH_SCENE_MISMATCH');
+  // Reduce optional scene-tail silence when speech already fills the runtime.
+  // Never truncate audio; the existing final duration guard still rejects it.
+  const speechFrames=plan.scenes.reduce((total,scene)=>total+Math.ceil((speech[scene.id]?.duration??0)*FPS),0);
+  const paddingFrames=Math.max(0,Math.min(9,Math.floor((2700-speechFrames)/plan.scenes.length)));
   let cursor=0;
   const scenes=plan.scenes.map(scene=>{
     const measured=speech[scene.id];if(!measured)throw Error('SPEECH_MISSING');
@@ -52,7 +56,7 @@ export function compileV2(raw:unknown, context:{notes:string;voicePreset:string}
     const spoken=spokenText(scene);
     if(measured.alignment.characters.join('')!==spoken.text)throw Error('ALIGNMENT_TEXT_MISMATCH');
     const clock=speechClock(measured.alignment);
-    const frames=Math.ceil((measured.duration+0.3)*FPS);
+    const frames=Math.ceil(measured.duration*FPS)+paddingFrames;
     const events=scene.events.map(e=>{
       const offset=cueOffset(scene.narration,e.cue.phrase,e.cue.occurrence);
       const seconds=clock(spoken.boundaries[offset])+e.cue.offsetMs/1000;

@@ -48,6 +48,15 @@ test('rejects measured duration outside 60–90 seconds',()=>{
  const speech=Object.fromEntries(renderFixture.scenes.map(s=>[s.id,syntheticSpeech(spokenText(s).text,8)]));
  assert.throws(()=>compileV2(renderFixture,context,speech,true),/MEASURED_DURATION_OUT_OF_RANGE/);
 });
+
+test('reduces optional silence near 90 seconds without truncating speech',()=>{
+ const speech=Object.fromEntries(renderFixture.scenes.map(s=>[s.id,syntheticSpeech(spokenText(s).text,22.3)]));
+ const timeline=compileV2(renderFixture,context,speech,true);
+ assert.ok(timeline.frames<=2700);
+ for(const scene of timeline.scenes)assert.ok(scene.frames>=Math.ceil(speech[scene.id].duration*30));
+ const tooLong=Object.fromEntries(renderFixture.scenes.map(s=>[s.id,syntheticSpeech(spokenText(s).text,23)]));
+ assert.throws(()=>compileV2(renderFixture,context,tooLong,true),/MEASURED_DURATION_OUT_OF_RANGE/);
+});
 test('rejects collapsed caption timing instead of silently dropping spoken words',()=>{
  const speech=fixtureSpeech();speech.intro.alignment.character_start_times_seconds.fill(0);speech.intro.alignment.character_end_times_seconds.fill(0);
  assert.throws(()=>compileV2(renderFixture,context,speech,true),/CAPTION_OUT_OF_BOUNDS/);
