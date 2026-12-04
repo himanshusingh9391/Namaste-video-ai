@@ -64,6 +64,7 @@ test('brainstorming sets minimal thinking only for verified compatible models', 
   assert.deepEqual(ideaThinking('gemini-3.5-flash-lite'), {thinkingConfig: {thinkingLevel: 'minimal'}});
   assert.deepEqual(ideaThinking('gemini-3.5-flash'), {thinkingConfig: {thinkingLevel: 'minimal'}});
   assert.deepEqual(ideaThinking('other-model'), {});
+  assert.deepEqual(ideaThinking('gemini-3-flash-preview'), {thinkingConfig: {thinkingLevel: 'minimal'}});
 });
 test('diagnostics classify HTTP failures without logging response bodies or credentials', async () => {
   for (const [status, category, code] of [[400,'CONFIGURATION','PROVIDER_CONFIGURATION'],[401,'AUTHORIZATION','PROVIDER_AUTHORIZATION'],[403,'AUTHORIZATION','PROVIDER_AUTHORIZATION'],[404,'CONFIGURATION','PROVIDER_CONFIGURATION'],[429,'RATE_LIMIT','PROVIDER_LIMIT'],[503,'UNAVAILABLE','PROVIDER_UNAVAILABLE']] as const) {

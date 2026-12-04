@@ -25,7 +25,7 @@ export type IdeaDiagnostic = {
 // This task needs short creative suggestions, not extended reasoning. Only send
 // thinkingLevel to model versions whose API contract supports it.
 export function ideaThinking(model: string) {
-  return ['gemini-3.5-flash', 'gemini-3.5-flash-lite'].includes(model)
+  return ['gemini-3-flash-preview', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'].includes(model)
     ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {};
 }
 export async function suggest(input: { prompt: string; draft: IdeaFields }, config = geminiConfig(), request = fetch, observe: (event: IdeaDiagnostic) => void = () => {}) {

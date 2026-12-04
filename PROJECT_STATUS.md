@@ -1,5 +1,22 @@
 # Namaste Video — F14 reference migration
 
+## 4 December 2026 — F15 work in progress and generation investigation
+
+- Gemini latency correction: enabled supported minimal thinking for the configured `gemini-3-flash-preview`. All 11 provider tests pass. Live probe recovered from one 503 and validated six scenes / 76.4 seconds; authenticated Evaporation flow subsequently saved six scenes / 75.6 seconds and confirmed exact-version storyboard approval.
+- F15 review fixes: disposable auth launcher now creates video-review collections; unavailable browser localStorage no longer crashes video review. All 32 job/video tests pass. Idle generation polling was changed to avoid repeatedly disabling Generate video when no job is active; browser validation of this latest change remains pending.
+
+- Follow-up: production build passed outside the Windows sandbox (sandbox junction creation was denied). Live `db:setup` completed `014-video-review`; no existing outputs needed backfill.
+- With user approval, enabled ElevenLabs User access for the existing key. Subscription API confirmed `free`, 2,368/10,000 credits used, overages disabled, extension zero. No paid upgrade was made.
+- Started local storyboard/render workers for a bounded browser test. The previously queued request had expired without execution. A new Evaporation request was submitted; database inspection returned `unknown / PROVIDER_OUTCOME_UNKNOWN / stopped`. No successful storyboard, narration or MP4 is claimed. Provider failure investigation and full F15 acceptance remain open; F16 has not been imported.
+
+- F15 reference checkpoint `82b5749` has been adapted locally: owner-scoped video versions, exact-output approval, version selection, private playback and MP4/caption grants. Existing Cloudinary storage is retained. Entry point: `/projects/:id/video`.
+- Web TypeScript check and all three video command recovery tests passed. Database integration tests, build, review and authenticated browser acceptance remain pending; this is not a completed or deployed feature.
+- Confirmed deployment limitation: `src/jobs/inngest.ts` returns `local-worker-required`; hosted delivery does not render video. Separate storyboard and generation workers are required. End-to-end hosted generation remains incomplete.
+- Storyboard and generation panels poll every 2.5 and 3 seconds. Unexpected content changes reported by the user have not yet been reproduced.
+- Free-plan ElevenLabs eligibility and remaining quota must be verified before a live narration test. No paid hosting or provider upgrades are authorized.
+- Current browser test redirected to sign-in. Authenticated end-to-end testing requires a renewed session. F16–F22 remain outside this implementation slice.
+- Follow-up authenticated browser check: owner library and persisted Evaporation idea loaded; Continue to storyboard opened the correct project. Observed placeholder topic text before the saved topic arrived. Full generation/playback has not passed. All 48 job/storage integration tests passed on 4 December; these use isolated test data and do not prove deployed worker or provider availability.
+
 Updated 3 December 2026. This ledger describes this repository, not the reference author's deployment.
 
 ## Source and scope
