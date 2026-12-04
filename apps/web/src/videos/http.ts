@@ -7,7 +7,9 @@ import {HttpError,readBody} from '../auth/http';
 import {ProjectError,projectId,idempotencyKey} from '../projects/contracts';
 import {videoId,listQuery} from './contracts';
 import {videoService} from './service';
-export async function handleVideos(request:Request,action:'list'|'read'|'approve'|'select',id:string,deps=dependencies){
+import {storageService} from '../storage/service';
+import {cloudinaryStore} from '../storage/cloudinary';
+export async function handleVideos(request:Request,action:'list'|'read'|'approve'|'select'|'captions',id:string,deps=dependencies){
  const requestId=`req_${randomUUID().replaceAll('-','')}`,headers=new Headers({'Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Request-Id':requestId});
  const reply=(body:unknown)=>Response.json({...body as object,meta:{requestId}},{headers});
  try{
@@ -24,6 +26,9 @@ export async function handleVideos(request:Request,action:'list'|'read'|'approve
   if(action==='read')return reply({data:await service.get(owner,id)});
   if(request.headers.get('origin')!==config.origin)throw new ProjectError(403,'INVALID_ORIGIN','Invalid origin.');
   const key=idempotencyKey.parse(request.headers.get('idempotency-key'));
+  if(action==='captions'){
+   const result=await service.reviseCaptions(owner,id,key,await readBody(request),async(assetId,projectId,bytes,producer)=>{const a=await storageService(db,client).upload(owner,{id:assetId,projectId,kind:'captions',producerFingerprint:producer},bytes,cloudinaryStore());return {id:a.id};});return reply({data:result.data});
+  }
   const result=await service.mutate(owner,id,action,key,await readBody(request));if(result.replayed)headers.set('Idempotency-Replayed','true');return reply({data:result.data});
  }catch(e){let status=503,code='SERVICE_UNAVAILABLE',message='The result is unconfirmed. Recover the same request.';if(e instanceof ProjectError||e instanceof HttpError)({status,code,message}=e);else if(e instanceof z.ZodError){status=422;code='VALIDATION_FAILED';message='Check the request fields.';}return Response.json({error:{code,message,requestId,retryable:false},meta:{requestId}},{status,headers});}
 }

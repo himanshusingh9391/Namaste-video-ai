@@ -3,7 +3,7 @@ import {randomUUID} from 'node:crypto';
 import {Long,type Db,type MongoClient,type Document,type ClientSession} from 'mongodb';
 import {inTransaction} from '../db/client';
 import {ProjectError} from '../projects/contracts';
-import {videoView,approvalView,approveRequest,selectRequest,selectionView,type Video} from './contracts';
+import {videoView,approvalView,approveRequest,selectRequest,selectionView,captionRevisionRequest,type Video} from './contracts';
 import {assertVideosReady} from './setup';
 import {videoHash} from './materialize';
 type Doc=Document&{_id:string};
@@ -25,6 +25,9 @@ export function videoService(db:Db,client:MongoClient){
    return {data,page:{hasMore:rows.length>limit,nextCursor:rows.length>limit?data.at(-1)!.id:null},project:{id:p._id,title:p.title,revision:p.revision,selectedVideoId:p.selectedVideoId??null,latestReadyVideoId:p.latestReadyVideoId??null}};
   });},
   async get(ownerId:string,id:string){await assertVideosReady(db);return inTransaction(client,async session=>view((await owned(ownerId,id,session)).v,session));},
+  async reviseCaptions(ownerId:string,id:string,key:string,raw:unknown,upload:(assetId:string,projectId:string,bytes:Uint8Array,producer:string)=>Promise<{id:string}>){await assertVideosReady(db);const input=captionRevisionRequest.parse(raw);if(!input.captions.startsWith('WEBVTT'))throw new ProjectError(422,'INVALID_CAPTIONS','Captions must start with WEBVTT.');const base=await inTransaction(client,async session=>{const {v,p}=await owned(ownerId,id,session);await ready(v,session);if(input.expectedOutputHash!==v.outputHash||input.expectedRenderSpecHash!==v.renderSpecHash)throw new ProjectError(409,'HASH_MISMATCH','Refresh this exact video before editing captions.');return {v,p};});
+   const bytes=Buffer.from(input.captions,'utf8'),assetId=`ast_${randomUUID().replaceAll('-','').slice(0,32)}`,producer=videoHash({source:id,captions:input.captions}),uploaded=await upload(assetId,base.p._id as string,bytes,producer),newId=`vid_${randomUUID().replaceAll('-','').slice(0,32)}`;
+   return inTransaction(client,async session=>{const p=await parent(ownerId,base.p._id as string,session),v=await db.collection<Doc>('videos').findOne({_id:id,ownerId,projectId:p._id},{session});if(!v||v.outputHash!==input.expectedOutputHash)throw new ProjectError(409,'REVISION_CONFLICT','The source video changed. Refresh and try again.');const now=new Date();await db.collection<Doc>('videos').insertOne({_id:newId,ownerId,projectId:p._id,jobId:`caption_${id}_${key}`,storyboardId:v.storyboardId,storyApprovalId:v.storyApprovalId,title:v.title,renderSpec:v.renderSpec,renderSpecHash:v.renderSpecHash,outputHash:v.outputHash,outputAssetId:v.outputAssetId,captionsAssetId:uploaded.id,duration:v.duration,createdAt:now},{session});await db.collection<Doc>('projects').updateOne({_id:p._id,ownerId,deletedAt:null},{$set:{latestReadyVideoId:newId,updatedAt:now},$inc:{contentRevision:Long.ONE}},{session});const created=await db.collection<Doc>('videos').findOne({_id:newId},{session});if(!created)throw new ProjectError(503,'REVISION_UNAVAILABLE','Caption revision could not be saved.');return {data:await view(created,session),replayed:false};});},
   async mutate(ownerId:string,id:string,action:'approve'|'select',key:string,raw:unknown){await assertVideosReady(db);const input=action==='approve'?approveRequest.parse(raw):selectRequest.parse(raw);
    return inTransaction(client,async session=>{
     const {v,p}=await owned(ownerId,id,session),commands=db.collection<Doc>('videoCommands');

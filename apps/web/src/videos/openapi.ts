@@ -1,5 +1,5 @@
 import {z} from 'zod';
-import {videoId,videoView,approveRequest,selectRequest,approvalView,selectionView} from './contracts';
+import {videoId,videoView,approveRequest,selectRequest,captionRevisionRequest,approvalView,selectionView} from './contracts';
 import {projectId,idempotencyKey} from '../projects/contracts';
 export function videoPaths(){
  const schema=(v:z.ZodType)=>z.toJSONSchema(v),content=(v:unknown)=>({'application/json':{schema:v}}),params=(v:z.ZodType)=>[{in:'path',name:'id',required:true,schema:schema(v)}];
@@ -11,5 +11,6 @@ export function videoPaths(){
  '/api/videos/{id}':{parameters:params(videoId),get:{operationId:'getVideoVersion',responses:{...errors,200:response(schema(videoView))}}},
  '/api/videos/{id}/approve':{parameters:params(videoId),post:mutation('approveVideoVersion',approveRequest,approvalView)},
  '/api/videos/{id}/select':{parameters:params(videoId),post:mutation('selectVideoVersion',selectRequest,selectionView)},
+ '/api/videos/{id}/captions':{parameters:params(videoId),post:mutation('reviseVideoCaptions',captionRevisionRequest,videoView)},
  };
 }

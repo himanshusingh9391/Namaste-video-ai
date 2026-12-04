@@ -225,3 +225,9 @@ test('legacy outputs backfill once without approving or overriding a user select
  assert.equal((await backfillVideos(db,client)).videosBackfilled,1);assert.equal((await backfillVideos(db,client)).videosBackfilled,0);
  assert.equal((await videoService(db,client).get(owner,v.id)).approval,null);
 });
+
+test('caption revision creates a new immutable version and preserves the source video',async()=>{
+ const {videoService}=await import('../src/videos/service');const s=await seed(),j=(await service().create(owner,s.project.id,randomUUID(),s.input)).data;await runGenerationJob(db,client,j.id,undefined,undefined,executionDouble().adapters);
+ const svc=videoService(db,client),source=(await svc.list(owner,s.project.id,20)).data[0];const revised=await svc.reviseCaptions(owner,source.id,randomUUID(),{expectedOutputHash:source.outputHash,expectedRenderSpecHash:source.renderSpecHash,captions:'WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nUpdated caption\n'},async(assetId)=>({id:assetId}));
+ assert.notEqual(revised.data.id,source.id);assert.equal(revised.data.outputAssetId,source.outputAssetId);assert.notEqual(revised.data.captionsAssetId,source.captionsAssetId);assert.equal((await svc.get(owner,source.id)).id,source.id);assert.equal((await svc.list(owner,s.project.id,20)).data.length,2);
+});
