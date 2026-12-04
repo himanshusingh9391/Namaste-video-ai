@@ -1,18 +1,18 @@
 # Namaste Video — F14 reference migration
 
-## 4 December 2026 — F18 authorization slice; external setup remains
+## 4 December 2026 — F18 local slice; F14 hosted worker remains external
 
 - Gemini latency correction: enabled supported minimal thinking for the configured `gemini-3-flash-preview`. All 11 provider tests pass. Live probe recovered from one 503 and validated six scenes / 76.4 seconds; authenticated Evaporation flow subsequently saved six scenes / 75.6 seconds and confirmed exact-version storyboard approval.
 - F15 is complete as an authenticated local feature: owner-scoped video versions, exact-output approval, version selection, private playback, MP4/caption grants and review recovery are implemented at `/projects/:id/video`. The disposable auth launcher creates video-review collections, unavailable browser localStorage no longer crashes review, and idle generation polling no longer disables Generate video when no job is active.
 
 - Follow-up: production build passed outside the Windows sandbox (sandbox junction creation was denied). Live `db:setup` completed `014-video-review`; no existing outputs needed backfill.
-- F15 end-to-end local acceptance passed on the approved Evaporation storyboard: free ElevenLabs check passed with overages disabled; saved speech was reused after timing diagnosis; render completed with a 2,698-frame (89.93-second) MP4 and 2,135-byte VTT. Cloudinary-backed video and caption assets are both `ready` and materialized as one video version. Hosted rendering is intentionally not claimed: Vercel still needs a persistent worker/Inngest activation.
+- F14/F15 end-to-end local acceptance passed on the approved Evaporation storyboard: free ElevenLabs check passed with overages disabled; saved speech was reused after timing diagnosis; render completed with a 2,698-frame (89.93-second) MP4 and 2,135-byte VTT. Cloudinary-backed video and caption assets are both `ready` and materialized as one video version. The hosted worker is the only remaining F14 infrastructure gate.
 - With user approval, enabled ElevenLabs User access for the existing key. Subscription API confirmed `free`, 2,368/10,000 credits used, overages disabled, extension zero. No paid upgrade was made.
-- An earlier queued request expired before a worker picked it up; the retry succeeded after the timing correction. F16 has not been imported and remains the next slice.
+- An earlier queued request expired before a worker picked it up; the retry succeeded after the timing correction. F16 and F17 are implemented locally and F18 is configuration gated.
 
 - F15 reference checkpoint `82b5749` has been adapted locally: owner-scoped video versions, exact-output approval, version selection, private playback and MP4/caption grants. Existing Cloudinary storage is retained. Entry point: `/projects/:id/video`.
-- Web TypeScript check, production build, 32 job/video tests and the full local acceptance passed. The browser-only hosted playback check remains pending because the current deployment has no F15 worker and the browser session was unavailable in this turn.
-- Confirmed deployment limitation: `src/jobs/inngest.ts` returns `local-worker-required`; hosted delivery does not render video. Separate storyboard and generation workers are required. End-to-end hosted generation remains incomplete.
+- Web TypeScript check, production build, 36 job/video tests and the full local acceptance passed. The browser check confirmed the local authenticated review page; hosted playback remains gated by the persistent worker.
+- Confirmed deployment limitation: `src/jobs/inngest.ts` returns `local-worker-required`; the hosted route deliberately does not execute Chromium in a short-lived Vercel request. A persistent Inngest/worker deployment is required to close the hosted F14 gate.
 - Storyboard and generation panels poll every 2.5 and 3 seconds. Unexpected content changes reported by the user have not yet been reproduced.
 - Free-plan ElevenLabs eligibility and remaining quota must be verified before a live narration test. No paid hosting or provider upgrades are authorized.
 - F17–F22 remain outside this implementation slice. Local acceptance uses the configured free ElevenLabs tier (2,368/10,000 credits used; overages disabled) and Cloudinary only.
@@ -48,7 +48,7 @@ Previous local code is preserved in ignored `.recovery/before-reference-f14`; th
 | F11 | Revision proposals, restore and immutable approval | Regression checks passed in 248-test web suite |
 | F12 | Cloudinary private storage replacing source R2 | Authenticated raw upload/read, replay, wrong-hash rejection and unsigned denial passed against live Cloudinary |
 | F13 | Durable generation orchestration and local workers | Regression checks passed in 248-test web suite; hosted service activation not claimed |
-| F14 | Narration, PlanV2 render integration, validation, retained prior output | Source checkpoint supports local execution; hosted rendering was deferred upstream and is not claimed complete here |
+| F14 | Narration, PlanV2 render integration, validation, retained prior output | Completed locally with real free ElevenLabs speech and validated MP4/VTT; hosted execution remains an infrastructure gate requiring a persistent worker |
 | F15 | Video review, exact-version approval, private playback and download | Completed locally and authenticated against live MongoDB/Cloudinary; hosted rendering still requires a persistent worker |
 | F16 | Caption and video revision flow | Completed locally: caption edits create a new immutable Cloudinary-backed version, spoken edits return to storyboard, and previous outputs remain available |
 | F17 | Personal preferences UI/API | Completed locally: timezone and future-project voice preference persistence with revision and owner isolation |
