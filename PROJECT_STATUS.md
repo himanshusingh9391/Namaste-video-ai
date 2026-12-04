@@ -1,6 +1,6 @@
 # Namaste Video — F14 reference migration
 
-## 4 December 2026 — F17 completed locally; hosted worker remains separate
+## 4 December 2026 — F18 authorization slice; external setup remains
 
 - Gemini latency correction: enabled supported minimal thinking for the configured `gemini-3-flash-preview`. All 11 provider tests pass. Live probe recovered from one 503 and validated six scenes / 76.4 seconds; authenticated Evaporation flow subsequently saved six scenes / 75.6 seconds and confirmed exact-version storyboard approval.
 - F15 is complete as an authenticated local feature: owner-scoped video versions, exact-output approval, version selection, private playback, MP4/caption grants and review recovery are implemented at `/projects/:id/video`. The disposable auth launcher creates video-review collections, unavailable browser localStorage no longer crashes review, and idle generation polling no longer disables Generate video when no job is active.
@@ -18,6 +18,7 @@
 - F17–F22 remain outside this implementation slice. Local acceptance uses the configured free ElevenLabs tier (2,368/10,000 credits used; overages disabled) and Cloudinary only.
 - F16 caption and video revision flow is complete locally: the video review screen loads editable VTT captions, saves a new immutable video version with a new Cloudinary caption asset while retaining the original MP4 and prior version, and links spoken narration changes back to storyboard review. The caption endpoint is owner scoped, origin checked and hash fenced. `npm run typecheck:web`, `npm run test:jobs` (36 tests) and the PlanV2 suite (16 tests) passed. Hosted rendering still requires the persistent worker described under F14.
 - F17 preferences is complete locally: authenticated `/preferences` and `/api/preferences` persist timezone and the free Daniel default voice without changing existing projects. Updates require the current revision and same origin; invalid or stale writes are rejected. Web TypeScript and the production build passed. F18 remains the next slice.
+- F18 authorization slice is implemented locally: owner-scoped Instagram Login state, callback code exchange, profile binding, reconnect replacement, disconnect, and configuration-gated UI are present. It uses Meta's Instagram Login permissions and stores OAuth state with expiry. Live Meta authorization is pending app credentials and a reachable configured database; `npm run db:setup` returned `DB_UNAVAILABLE` in this run. No paid provider was added.
 
 Updated 3 December 2026. This ledger describes this repository, not the reference author's deployment.
 
@@ -51,6 +52,7 @@ Previous local code is preserved in ignored `.recovery/before-reference-f14`; th
 | F15 | Video review, exact-version approval, private playback and download | Completed locally and authenticated against live MongoDB/Cloudinary; hosted rendering still requires a persistent worker |
 | F16 | Caption and video revision flow | Completed locally: caption edits create a new immutable Cloudinary-backed version, spoken edits return to storyboard, and previous outputs remain available |
 | F17 | Personal preferences UI/API | Completed locally: timezone and future-project voice preference persistence with revision and owner isolation |
+| F18 | Personal Instagram authorization | Local authorization flow implemented; live Meta eligibility and callback verification remain pending app credentials and database availability |
 
 ## Entry points and limits
 
