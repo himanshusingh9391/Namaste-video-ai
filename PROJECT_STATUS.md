@@ -1,62 +1,71 @@
-# Namaste Video project status
+# Namaste Video — F14 reference migration
 
-This is the development ledger for the invite-only pilot. Update the relevant row whenever code changes. A feature is complete only after its normal entry point works and the verification column records how it was checked. Stitch screens describe design intent. Prototype output proves only the local example it exercised.
+## 4 December 2026 — F15 completed locally; hosted worker remains separate
 
-## Feature delivery order
+- Gemini latency correction: enabled supported minimal thinking for the configured `gemini-3-flash-preview`. All 11 provider tests pass. Live probe recovered from one 503 and validated six scenes / 76.4 seconds; authenticated Evaporation flow subsequently saved six scenes / 75.6 seconds and confirmed exact-version storyboard approval.
+- F15 is complete as an authenticated local feature: owner-scoped video versions, exact-output approval, version selection, private playback, MP4/caption grants and review recovery are implemented at `/projects/:id/video`. The disposable auth launcher creates video-review collections, unavailable browser localStorage no longer crashes review, and idle generation polling no longer disables Generate video when no job is active.
 
-| Slice | Feature and completion condition | Status | Evidence or outstanding work |
-|---|---|---|---|
-| 01 | Run the Next.js workspace and navigate each destination on desktop, tablet and phone. | Complete | Production build, type check and browser navigation checks passed on 26 November 2026. |
-| 02 | Admit approved Google accounts, create individual workspaces, sign out and return to the original route. | Planned next | Better Auth and Atlas. Test one allowed and one refused account. |
-| 03 | Save projects and ideas per creator, list drafts, enforce ownership and resume the latest saved stage. | Planned | Replace browser-only notes with authenticated persistence. Check with two creators. |
-| 04 | Generate a validated, timed storyboard from notes and ask one clarification when needed. | Planned | Gemini planning and recoverable validation. |
-| 05 | Edit individual scenes, propose a conversational revision, compare, apply or discard and approve an exact revision. | Planned | Cover autosave failure and edit conflicts. |
-| 06 | Preview and select narration voices, persist defaults and generate timestamped narration for approved scenes. | Prototype only | Daniel narration exists for the local water-cycle example. |
-| 07 | Assemble motion graphics and captions, render and validate an immutable portrait MP4. | Prototype only | Remotion sample and revised local export exist. General-purpose scene selection and hosted rendering remain. |
-| 08 | Run durable jobs, show progress and retry failed stages while retaining an earlier export. | Planned | Inngest, Vercel Sandbox and Cloudinary delivery. |
-| 09 | Preview a finished version, correct captions, revise narration and download the private 1080p MP4. | Planned | Public demo playback is separate from private render access. |
-| 10 | Connect, verify, reconnect and disconnect a creator's eligible Instagram account. | Planned | Meta OAuth, encrypted token and affected schedule handling. |
-| 11 | Confirm and publish one exact video, caption and destination. | Planned | Verify provider status before retrying uncertain submissions. |
-| 12 | Schedule, reschedule and cancel posts and show publication activity. | Planned | Verify time zone, schedule/version changes and missed dispatch. |
-| 13 | Run hosted pilot acceptance. | Planned | Two isolated creators, full 90-second render, Safari keyboard/video and failed-provider recovery. |
+- Follow-up: production build passed outside the Windows sandbox (sandbox junction creation was denied). Live `db:setup` completed `014-video-review`; no existing outputs needed backfill.
+- F15 end-to-end local acceptance passed on the approved Evaporation storyboard: free ElevenLabs check passed with overages disabled; saved speech was reused after timing diagnosis; render completed with a 2,698-frame (89.93-second) MP4 and 2,135-byte VTT. Cloudinary-backed video and caption assets are both `ready` and materialized as one video version. Hosted rendering is intentionally not claimed: Vercel still needs a persistent worker/Inngest activation.
+- With user approval, enabled ElevenLabs User access for the existing key. Subscription API confirmed `free`, 2,368/10,000 credits used, overages disabled, extension zero. No paid upgrade was made.
+- An earlier queued request expired before a worker picked it up; the retry succeeded after the timing correction. F16 has not been imported and remains the next slice.
 
-## Design and prototype baseline
+- F15 reference checkpoint `82b5749` has been adapted locally: owner-scoped video versions, exact-output approval, version selection, private playback and MP4/caption grants. Existing Cloudinary storage is retained. Entry point: `/projects/:id/video`.
+- Web TypeScript check, production build, 32 job/video tests and the full local acceptance passed. The browser-only hosted playback check remains pending because the current deployment has no F15 worker and the browser session was unavailable in this turn.
+- Confirmed deployment limitation: `src/jobs/inngest.ts` returns `local-worker-required`; hosted delivery does not render video. Separate storyboard and generation workers are required. End-to-end hosted generation remains incomplete.
+- Storyboard and generation panels poll every 2.5 and 3 seconds. Unexpected content changes reported by the user have not yet been reproduced.
+- Free-plan ElevenLabs eligibility and remaining quota must be verified before a live narration test. No paid hosting or provider upgrades are authorized.
+- F16–F22 remain outside this implementation slice. Local acceptance uses the configured free ElevenLabs tier (2,368/10,000 credits used; overages disabled) and Cloudinary only.
 
-- Requirements and acceptance cases are in PRD.md. API_DESIGN.md, DATABASE_DESIGN.md and SYSTEM_DESIGN.md describe intended contracts.
-- The Stitch review and its responsive QA cover design prototypes. Track application checks independently.
-- The water-cycle narration, animation and revised scene were generated before application development. The workspace demo reuses that film.
-- Keep billing and public onboarding outside the pilot. The idea notebook is a freeform starting point. AI brainstorming is a separate scope decision.
+Updated 3 December 2026. This ledger describes this repository, not the reference author's deployment.
 
-## Change history
+## Source and scope
 
-### 2026-11-26 — first application slice
+The application and UI were replaced at the user's request with [akshaymarch7/namaste-video-ai](https://github.com/akshaymarch7/namaste-video-ai), development checkpoint [`2d74909b00bb372b6e887e908f659dfd077aaf94`](https://github.com/akshaymarch7/namaste-video-ai/commit/2d74909b00bb372b6e887e908f659dfd077aaf94). This is the last F14 verification checkpoint immediately before F15 video review/export. F15–F22 implementations have not been imported. The source's main branch only contains F01.
 
-The first slice adds the Next.js App Router shell, a desktop sidebar and a tablet/phone menu. Overview links to the local sample film. Create video and Idea notebook store separate text on the current browser. These local drafts are intended for a single tester and do not provide creator isolation. Publishing, voice selection and Instagram authorization have explicit pending states. No provider credentials are required to try navigation.
+The imported Cinema UI, domain services, schemas, pipeline, fixtures and tests are retained. The intentional storage adaptation replaces R2/S3 with authenticated Cloudinary assets and a same-origin media route. The configured GitHub upstream remains this user's repository; ongoing work targets `origin/dev`. Reference documentation is design/history, not an instruction to publish to the author's repository.
 
-## Slice 01 verification · 26 November 2026
+Previous local code is preserved in ignored `.recovery/before-reference-f14`; the last pushed prior implementation is `5d3370933e0d0a123142657ab2d355aa4c13e302`. Provider secrets remain ignored. Existing database records are not overwritten or migrated implicitly: the reference uses a different schema and separate configured database.
 
-- `npm run build` produced the root redirect and all six workspace destinations. `npm run typecheck` passed.
-- Headless Chrome traversed every destination at widths of 320, 768, 1024 and 1440 CSS pixels. It checked headings, route changes, closed menus and horizontal overflow. At compact widths, Escape returned focus to the Menu button.
-- Reloading the local brief restored its text. Returning to the idea notebook restored its separate note.
-- Chrome loaded the bundled sample MP4 and measured 77.611 seconds. This validates sample media availability. Hosted generation, private media delivery and external publishing remain pending.
-- Run locally with `npm install` and `npm run dev`. Open the loopback URL printed by Next.js. For a production preview, run `npm run build` followed by `npm start`.
+## Feature inventory
 
-## Individual Stitch screens
+| ID | Imported implementation | Verification in this checkout |
+|---|---|---|
+| F00 | Local narration/Remotion prototype and recovery pipeline | 38 prototype tests and 72-second synthetic MP4 passed |
+| F01 | Next.js workspace, Cinema tokens, primitives and responsive shell | Production build and desktop/mobile/tablet smoke checks passed |
+| F02 | MongoDB schema, indexes and migrations | Isolated MongoDB checks passed in 248-test web suite |
+| F03 | Better Auth internal admission and sessions | Invite-only model; session/admission regression checks passed |
+| F04 | Sign-in, recovery and private routes | Manual sign-in passed; route/session regression checks passed |
+| F05 | Owner-scoped project APIs | Regression checks passed in 248-test web suite |
+| F06 | Cinema My videos library | Regression checks passed; library manual checks passed |
+| F07 | Draft autosave and conflicts | Regression checks passed in 248-test web suite |
+| F08 | Brainstorming and narration previews | Existing Gemini/ElevenLabs configuration mapped; mocked regression checks passed; live AI verification pending |
+| F09 | Validated storyboards and bounded repair | Regression checks passed in 248-test web suite |
+| F10 | Combined storyboard/script review | Regression checks passed; full manual review remains |
+| F11 | Revision proposals, restore and immutable approval | Regression checks passed in 248-test web suite |
+| F12 | Cloudinary private storage replacing source R2 | Authenticated raw upload/read, replay, wrong-hash rejection and unsigned denial passed against live Cloudinary |
+| F13 | Durable generation orchestration and local workers | Regression checks passed in 248-test web suite; hosted service activation not claimed |
+| F14 | Narration, PlanV2 render integration, validation, retained prior output | Source checkpoint supports local execution; hosted rendering was deferred upstream and is not claimed complete here |
+| F15 | Video review, exact-version approval, private playback and download | Completed locally and authenticated against live MongoDB/Cloudinary; hosted rendering still requires a persistent worker |
 
-Each link opens a separate design. Together they are the visual reference for the remaining slices.
+## Entry points and limits
 
-1. [Sign in](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=21bdfc8ebbad4155ab18ac0234ed4737)
-2. [My projects](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=38665b49ea384c4c88ece390248dfc5c)
-3. [New project](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=bbde5e91eab7433a826a3588f90a92b7)
-4. [Storyboard](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=26cadd098212451791a9ee298f2c29b6)
-5. [Review changes](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=13ff094261c14af1b31a9644893f8b1b)
-6. [Generation progress](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=f208634f59df4cff8afbf789ed5d72f0)
-7. [Video review](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=3be31201fe924afdb4524fd3c6f291e4)
-8. [Publish a Reel](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=a7185227b36d4905b63029e85332cf0a)
-9. [Publishing activity](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=a82931cb2dab4b9e9dbd1d5ee7b5b3e5)
-10. [Voice preferences](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=08aaa901ae0d4e5d993231e52f0470f1)
-11. [Instagram connection](https://stitch.withgoogle.com/projects/13633208416151897652?node-id=479cf31e038045fa987e404cc41bf247)
+- `npm run dev`: web application in `apps/web`, including `/sign-in` and `/projects`. `/videos` redirects to the reference library for existing bookmarks.
+- `npm run db:setup` and `npm run auth:operator -- setup`: explicit schema setup using the separate migration credential.
+- `npm run generations:worker`: local F14 renderer; it must not run inside a short-lived Vercel request.
+- Cloudinary credentials belong in ignored `apps/web/.env.local`. `MEDIA_GATEWAY_ORIGIN` is the application origin; `/media/:token` validates expiring/revocable grants before returning checksum-verified bytes. No public Cloudinary URLs are returned.
+- Cloudinary stores original bytes as authenticated raw assets, preserving audio, MP4, captions and JSON artifacts without transformations. Reads are bounded to 64 MiB; the app verifies the entire object before serving ranges, which trades bandwidth for integrity in this pilot.
+- The imported source uses approved internal accounts rather than public signup. Previous users/projects require an explicit data migration before they can appear in the replacement application.
+- Vercel project creation from `dev` was completed earlier, but hosting, Inngest activation and deployment-specific environment configuration are not verified for this replacement.
 
-## Version control
+## Migration verification
 
-The public repository is [Namaste-video-ai on GitHub](https://github.com/himanshusingh9391/Namaste-video-ai). The initial milestone includes the workspace scaffold, the local video prototype, design previews and project documents. Each subsequent completed step includes a status update, a scoped commit and a verified push.
+Actual checks run in this checkout on Node 24:
+
+- Both TypeScript checks and all 38 prototype tests passed; all 248 web tests passed with an isolated MongoDB replica set.
+- Next 16.5.0 production build passed. Next was upgraded from the imported version and compatible lockfile security updates applied. Audit still reports 16 transitive vulnerabilities (5 moderate, 11 high; zero critical); dependency remediation remains open.
+- Live Cloudinary probe passed upload/read, exact-byte replay, wrong-hash rejection and denial of unsigned access; disposable remote asset cleaned up.
+- Synthetic PlanV2 fixture rendered a validated 72-second, 1080x1920 H.264 MP4 at 30 fps in 182.4 seconds. Node peak RSS was 782320 KiB, excluding renderer children. This was a silent fixture, not a live narrated or hosted end-to-end run. A representative comparison frame was visually checked.
+- Manual Chrome: approved test-account sign-in, project creation, library, idea editing, autosave and persistence after reload passed. Desktop and 390x844 mobile library checks, plus mobile and 768x1024 tablet editor checks passed; tablet had no horizontal overflow. Full storyboard/media browser acceptance remains outstanding.
+- Backported the upstream sign-in pre-hydration credential protection from 53765f5, without importing F15. Added Windows Remotion binary/environment compatibility and deterministic auth-test child-process cleanup.
+- Secrets remain in ignored environment files. Existing production data and accounts have not been migrated. Hosted Inngest/rendering activation, real provider narration and deployment acceptance remain outstanding.
