@@ -1,5 +1,12 @@
 # Namaste Video — F14 reference migration
 
+## 5 December 2026 — production build verified; Netlify assessment
+
+- Full production build passed with Node 24.22.3: compilation, TypeScript, static page generation and final optimization completed. The prior unfinished build is now resolved.
+- Netlify is a candidate, not a verified rendering host. Its documented Free function allocation is 1 GB; larger allocations require Pro or Enterprise (https://docs.netlify.com/build/functions/usage-and-billing/). The earlier local Node peak of 782320 KiB excludes Chromium and cannot establish that rendering fits this limit. No paid upgrade or Netlify deployment was performed.
+- F16 remains incomplete against the original backlog: the current caption endpoint creates a separate caption asset while reusing the MP4. Actual caption rerendering and saved-narration reuse still require implementation and testing. Earlier statements calling F16 complete refer only to the separate-caption implementation.
+- Instagram connection, publication and scheduling are deferred by the user. Local end-to-end browser acceptance and hosted rendering remain pending; a successful web build alone does not verify generation.
+
 ## 4 December 2026 — F18 ready-run configuration; F14 hosted worker remains external
 
 - Gemini latency correction: enabled supported minimal thinking for the configured `gemini-3-flash-preview`. All 11 provider tests pass. Live probe recovered from one 503 and validated six scenes / 76.4 seconds; authenticated Evaporation flow subsequently saved six scenes / 75.6 seconds and confirmed exact-version storyboard approval.
