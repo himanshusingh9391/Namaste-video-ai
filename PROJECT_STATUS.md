@@ -1,5 +1,11 @@
 # Namaste Video — F14 reference migration
 
+## 5 December 2026 — Vercel hosted-render integration
+
+- The Vercel Inngest route now executes the approved generation job with the existing Cloudinary storage and free ElevenLabs configuration. It calls the PlanV2 renderer directly instead of spawning a local `tsx` child process, so the worker no longer depends on a local source-tree path.
+- `/api/inngest` is explicitly Node.js with a 300-second route limit. Remotion native packages are externalized for deployment bundling. Instagram connection/publication remains intentionally deferred.
+- Verification: web TypeScript check passed; production Webpack build passed; the focused jobs, generation-controller, video-review and Instagram regression suites passed (41/41 tests). A live Vercel generation still requires the pushed deployment to have MongoDB, Cloudinary, ElevenLabs and Inngest environment variables configured; this cannot be claimed from a local build alone.
+
 ## 5 December 2026 — production build verified; Netlify assessment
 
 - Full production build passed with Node 24.22.3: compilation, TypeScript, static page generation and final optimization completed. The prior unfinished build is now resolved.

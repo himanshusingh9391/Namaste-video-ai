@@ -2,13 +2,14 @@ import 'server-only';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {cloudinaryStore} from '../storage/cloudinary';
 import {ExecutionError,type ExecutionAdapters} from './execution';
-const exec=promisify(execFile),root=fileURLToPath(new URL('../../../../',import.meta.url));
-const probe=path.join(root,`node_modules/@remotion/compositor-${process.platform}-${process.arch}${process.platform==='win32'?'-msvc':''}/ffprobe${process.platform==='win32'?'.exe':''}`);
+import {renderPlanV2} from '../../../../src/plan-v2/render';
+import {probePath} from '../../../../src/pipeline/media';
+import type {MeasuredSpeech} from '../../../../src/plan-v2/compiler';
+const exec=promisify(execFile),probe=probePath();
 export async function localExecutionAdapters():Promise<ExecutionAdapters>{
  const apiKey=process.env.ELEVENLABS_API_KEY;
  if(!apiKey)throw new ExecutionError('SPEECH_NOT_CONFIGURED');
@@ -39,12 +40,13 @@ export async function localExecutionAdapters():Promise<ExecutionAdapters>{
   async render(plan,notes,speech,signal){
    const temp=await fs.mkdtemp(path.join(os.tmpdir(),'namaste-job-render-'));
    try{
-    const measured:Record<string,unknown>={};
+    const measured:Record<string,MeasuredSpeech & {audioPath:string}>={};
     for(const scene of plan.scenes){const s=speech[scene.id],audioPath=path.join(temp,`${scene.id}.mp3`);await fs.writeFile(audioPath,Buffer.from(s.audio,'base64'),{mode:0o600});measured[scene.id]={alignment:s.alignment,duration:s.duration,audioPath};}
-    const outputDirectory=path.join(temp,'output'),manifest=path.join(temp,'input.json');
-    await fs.writeFile(manifest,JSON.stringify({plan,notes,speech:measured,fixture:false,outputDirectory}),{mode:0o600});
-    // Run outside react-server conditions; never pass provider or storage credentials to Chromium.
-    await exec(process.execPath,['--import','tsx',path.join(root,'scripts/render-v2-job.ts'),manifest],{cwd:root,signal,timeout:12*60000,maxBuffer:1024*1024,env:{NODE_ENV:'production',PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,SystemRoot:process.env.SystemRoot,TEMP:process.env.TEMP,TMP:process.env.TMP,USERPROFILE:process.env.USERPROFILE,...(process.env.BROWSER_EXECUTABLE?{BROWSER_EXECUTABLE:process.env.BROWSER_EXECUTABLE}:{})}});
+    const outputDirectory=path.join(temp,'output');
+    // Call the renderer directly so hosted Node functions do not depend on a
+    // source-tree path or a child `tsx` process absent from deployment bundles.
+    if(signal.aborted)throw new ExecutionError('EXECUTION_STOPPED');
+    await renderPlanV2({plan,notes,speech:measured,fixture:false,outputDirectory});
     const qa=JSON.parse(await fs.readFile(path.join(outputDirectory,'qa.json'),'utf8'));
     if(!qa.passed||qa.fixture)throw new ExecutionError('RENDER_INVALID');
     return {video:await fs.readFile(path.join(outputDirectory,'output.mp4')),captions:await fs.readFile(path.join(outputDirectory,'captions.vtt')),duration:qa.duration};
