@@ -17,7 +17,7 @@ export const generationFunction=inngest.createFunction({id:'generation-render',t
   return {jobId:id,execution:claimed?'vercel-function':'not-claimed'};
  });
 });
-export const storyboardFunction=inngest.createFunction({id:'storyboard-worker',triggers:[{cron:'* * * * *'}],retries:2},async({step})=>step.run('execute-storyboard',async()=>{
+export const storyboardFunction=inngest.createFunction({id:'storyboard-worker',triggers:[{event:'namaste/storyboard.requested'},{cron:'* * * * *'}],retries:2},async({step})=>step.run('execute-storyboard',async()=>{
  const {db,client}=await getDatabase();
  const claimed=await runStoryboardJob(db,client,model=>hostedProvider(model));
  return {execution:claimed?'claimed':'idle'};

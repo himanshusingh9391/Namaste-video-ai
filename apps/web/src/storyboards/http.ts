@@ -18,6 +18,7 @@ import { assertStoryboardQueueReady } from './queue-setup';
 import { storyboardService, type StoryboardProvider } from './service';
 import { defaultProvider } from './provider';
 export { defaultProvider } from './provider';
+import { inngest } from '../jobs/inngest';
 export async function handleStoryboards(request: Request, action: 'create'|'revise'|'snapshot'|'approve'|'list'|'read'|'latest', rawId: string, deps = dependencies, provider = defaultProvider) {
   const requestId = `req_${randomUUID().replaceAll('-','')}`;
   const headers = new Headers({'Cache-Control':'private, no-store','X-Request-Id':requestId,'Referrer-Policy':'no-referrer'});
@@ -50,6 +51,10 @@ export async function handleStoryboards(request: Request, action: 'create'|'revi
     if (action==='latest') { const data=await service.latest(owner,id);return reply(data,data?.state==='running'?202:200); }
     const result=await service.create(owner,id,idempotencyKey.parse(request.headers.get('idempotency-key')),(action==='revise'?revisionRequest:storyboardRequest).parse(await readBody(request)));
     if(result.replayed)headers.set('Idempotency-Replayed','true');
+    if (!result.replayed && result.data.state === 'running') {
+      try { await inngest.send({ name: 'namaste/storyboard.requested', data: { jobId: result.data.id } }); }
+      catch (error) { console.warn(JSON.stringify({ event: 'storyboard_dispatch_failed', requestId, code: error instanceof Error ? error.name : 'unknown' })); }
+    }
     return reply(result.data,result.data.state==='running'?202:200);
   } catch(error) {
     let status=503,code='SERVICE_UNAVAILABLE',message='Storyboard request could not be confirmed. Recover it with the same key or read its receipt.';
