@@ -1,10 +1,10 @@
 import type {NextRequest} from 'next/server';
 import {serve} from 'inngest/next';
-import {inngest,generationFunction,dispatchFunction} from '../../../src/jobs/inngest';
+import {inngest,generationFunction,storyboardFunction,dispatchFunction} from '../../../src/jobs/inngest';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=300;
-const handlers=serve({client:inngest,functions:[generationFunction,dispatchFunction]});
+const handlers=serve({client:inngest,functions:[generationFunction,storyboardFunction,dispatchFunction]});
 function allowed(request:Request){
  // Explicit local mode only. Hosted requests must pass the SDK's signing-key verification.
  const dev=process.env.NODE_ENV!=='production'&&process.env.INNGEST_DEV==='1';

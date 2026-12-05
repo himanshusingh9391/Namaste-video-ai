@@ -9,22 +9,15 @@ import { dependencies } from '../auth/runtime';
 import { isAdmitted } from '../auth/engine';
 import { HttpError, readBody } from '../auth/http';
 import { projectId, idempotencyKey, ProjectError } from '../projects/contracts';
-import { geminiConfig, ProviderError } from '../ideas/providers';
+import { ProviderError } from '../ideas/providers';
 import {revisionRequest} from './api-contracts';
 import {assertStoryboardRevisionsReady} from './revision-setup';
 import {reviseStoryboard} from './revisions';
 import { storyboardId, storyboardRequest, listStoryboards } from './api-contracts';
 import { assertStoryboardQueueReady } from './queue-setup';
 import { storyboardService, type StoryboardProvider } from './service';
-import { planStoryboard } from './planner';
-export const defaultProvider = (model?:string): StoryboardProvider => {
-  const config = {...geminiConfig(),...(model?{model}:{})};
-  return {model:config.model,run:(input,context)=>{
-    const observe=(event:import('./planner').PlanningDiagnostic)=>console.info(JSON.stringify({event:'storyboard_provider_result',requestId:context.requestId,model:config.model,...event}));
-    const options={deadline:context.deadline,progress:context.progress};
-    return context.revision?reviseStoryboard({idea:input,source:context.revision.source,request:context.revision.request,planStale:false},config,fetch,observe,options):planStoryboard(input,config,fetch,observe,options);
-  }};
-};
+import { defaultProvider } from './provider';
+export { defaultProvider } from './provider';
 export async function handleStoryboards(request: Request, action: 'create'|'revise'|'snapshot'|'approve'|'list'|'read'|'latest', rawId: string, deps = dependencies, provider = defaultProvider) {
   const requestId = `req_${randomUUID().replaceAll('-','')}`;
   const headers = new Headers({'Cache-Control':'private, no-store','X-Request-Id':requestId,'Referrer-Policy':'no-referrer'});
