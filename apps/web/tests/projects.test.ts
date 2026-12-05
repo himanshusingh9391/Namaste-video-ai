@@ -16,7 +16,7 @@ let replica: MongoMemoryReplSet, client: MongoClient;
 let db: ReturnType<MongoClient['db']>, service: ReturnType<typeof projectService>;
 let deps: Awaited<ReturnType<typeof import('../src/auth/runtime').dependencies>>;
 let owner: string, other: string, cookie: string, otherCookie: string;
-const config = { origin: 'http://127.0.0.1:3002', secure: false, secret: randomBytes(48).toString('base64url') };
+const config = { origin: 'http://127.0.0.1:3002', origins: ['http://127.0.0.1:3002', 'https://preview.video.example.test'], secure: false, secret: randomBytes(48).toString('base64url') };
 before(async () => {
   replica = await MongoMemoryReplSet.create({ binary: { version: '8.0.17' }, replSet: { count: 1, ip: '127.0.0.1', storageEngine: 'wiredTiger' } });
   client = await new MongoClient(replica.getUri(), { promoteLongs: false }).connect(); db = client.db('projects_test');
@@ -137,6 +137,7 @@ test('HTTP envelopes, default/Unicode titles, CAS, replay and 204 semantics', as
 test('HTTP rejects unauthenticated/disabled/foreign access and unsafe origin', async () => {
   assert.equal((await req('list', undefined, undefined, { cookie: '' })).status, 401);
   assert.equal((await req('create', {}, undefined, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await req('create', { title: 'Preview origin' }, undefined, { origin: 'https://preview.video.example.test' })).status, 201);
   const item = await make(); assert.equal((await req('read', undefined, item.id, { cookie: otherCookie })).status, 404);
   await db.collection('internalAccess').updateOne({ provisionedUserId: other }, { $set: { enabled: false } });
   assert.equal((await req('list', undefined, undefined, { cookie: otherCookie })).status, 403);

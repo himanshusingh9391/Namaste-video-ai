@@ -19,7 +19,7 @@ export async function handleJobs(request:Request,action:'create'|'latest'|'read'
   const service=generationService(db,client),owner=session.user.id;
   if(action==='read')return reply(await service.get(owner,id));
   if(action==='latest')return reply(await service.latest(owner,id));
-  if(request.headers.get('origin')!==config.origin)throw new ProjectError(403,'INVALID_ORIGIN','Invalid origin.');
+  if(!(config.origins ?? [config.origin]).includes(request.headers.get('origin') ?? ''))throw new ProjectError(403,'INVALID_ORIGIN','Invalid origin.');
   const key=idempotencyKey.parse(request.headers.get('idempotency-key')),raw=await readBody(request);
   const result=action==='create'?await service.create(owner,id,key,generationRequest.parse(raw)):await service.cancel(owner,id,key,cancelRequest.parse(raw));
   if(result.replayed)headers.set('Idempotency-Replayed','true');return reply(result.data,action==='create'?202:200);

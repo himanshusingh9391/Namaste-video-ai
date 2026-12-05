@@ -36,7 +36,7 @@ export async function handleStoryboards(request: Request, action: 'create'|'revi
     const session = await auth.api.getSession({headers:new Headers({cookie})});
     if (!session) throw new ProjectError(401,'UNAUTHENTICATED','Sign in to continue.');
     if (!await isAdmitted(db,session.user.id)) throw new ProjectError(403,'ACCESS_DISABLED','Account access is disabled.');
-    if ((action==='create'||action==='revise'||action==='snapshot'||action==='approve') && request.headers.get('origin')!==config.origin) throw new ProjectError(403,'INVALID_ORIGIN','Invalid origin.');
+    if ((action==='create'||action==='revise'||action==='snapshot'||action==='approve') && !(config.origins ?? [config.origin]).includes(request.headers.get('origin') ?? '')) throw new ProjectError(403,'INVALID_ORIGIN','Invalid origin.');
     const parsed = (action==='read'?storyboardId:projectId).safeParse(rawId);
     if (!parsed.success) throw new ProjectError(404,'NOT_FOUND','Resource not found.');
     const query = new URL(request.url).searchParams;

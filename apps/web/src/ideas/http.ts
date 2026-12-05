@@ -20,7 +20,7 @@ export async function handleIdeas(request: Request, action: 'read' | 'create' | 
     const session = await auth.api.getSession({ headers: new Headers({ cookie: request.headers.get('cookie')! }) });
     if (!session) throw new ProjectError(401, 'UNAUTHENTICATED', 'Sign in to continue.');
     if (!await isAdmitted(db, session.user.id)) throw new ProjectError(403, 'ACCESS_DISABLED', 'Account access is disabled.');
-    if (action === 'create' && request.headers.get('origin') !== config.origin) throw new ProjectError(403, 'INVALID_ORIGIN', 'Invalid origin.');
+    if (action === 'create' && !(config.origins ?? [config.origin]).includes(request.headers.get('origin') ?? '')) throw new ProjectError(403, 'INVALID_ORIGIN', 'Invalid origin.');
     if (new URL(request.url).search) throw new ProjectError(422, 'VALIDATION_FAILED', 'No query parameters are supported.');
     if (action === 'voices') return reply({ defaultPreset: 'daniel-test', voices: [{ preset: 'daniel-test', label: 'Daniel', accent: 'English', testOnly: true, previewPath: '/api/voices/daniel-test/preview' }] });
     if (action === 'preview') return new Response(new Uint8Array(await preview()), { headers: { ...headers, 'Content-Type': 'audio/mpeg', 'X-Content-Type-Options': 'nosniff' } });

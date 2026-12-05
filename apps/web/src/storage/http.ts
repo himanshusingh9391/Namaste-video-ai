@@ -38,7 +38,7 @@ export async function handleMedia(request:Request,action:'list'|'access'|'revoke
    const query=z.object({limit:z.coerce.number().int().min(1).max(50).default(20),cursor:assetId.optional()}).strict().parse(Object.fromEntries(url.searchParams));
    return reply({...await service.list(owner,id,query.limit,query.cursor),meta:{requestId}});
   }
-  if(request.headers.get('origin')!==authConfig.origin)throw new ProjectError(403,'INVALID_ORIGIN','Invalid origin.');
+  if(!(authConfig.origins ?? [authConfig.origin]).includes(request.headers.get('origin') ?? ''))throw new ProjectError(403,'INVALID_ORIGIN','Invalid origin.');
   if(url.search)throw new ProjectError(422,'VALIDATION_FAILED','Unsupported query parameters.');
   if(action==='revoke'){z.object({}).strict().parse(await readBody(request));await service.revoke(owner,id);return reply({data:{revoked:true},meta:{requestId}});}
   const body=accessRequest.parse(await readBody(request));return reply({data:await service.access(owner,id,body.purpose,config().origin),meta:{requestId}});

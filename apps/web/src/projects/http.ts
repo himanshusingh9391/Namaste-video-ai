@@ -23,7 +23,7 @@ export async function handleProjects(request: Request, action: ProjectAction, ra
     if (!session) throw new ProjectError(401, 'UNAUTHENTICATED', 'Sign in to continue.');
     const ownerId = session.user.id;
     if (!await isAdmitted(db, ownerId)) throw new ProjectError(403, 'ACCESS_DISABLED', 'Account access is disabled.');
-    if (!['list', 'read', 'draft-read'].includes(action) && request.headers.get('origin') !== config.origin) throw new ProjectError(403, 'INVALID_ORIGIN', 'Request origin is not allowed.');
+    if (!['list', 'read', 'draft-read'].includes(action) && !(config.origins ?? [config.origin]).includes(request.headers.get('origin') ?? '')) throw new ProjectError(403, 'INVALID_ORIGIN', 'Request origin is not allowed.');
     const parsedId = rawId === undefined ? undefined : projectId.safeParse(rawId);
     if (parsedId && !parsedId.success) throw new ProjectError(404, 'NOT_FOUND', 'Project not found.');
     const target = parsedId?.data!;

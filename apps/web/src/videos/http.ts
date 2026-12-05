@@ -24,7 +24,7 @@ export async function handleVideos(request:Request,action:'list'|'read'|'approve
   }
   if(url.search)throw new ProjectError(422,'VALIDATION_FAILED','Unsupported query fields.');
   if(action==='read')return reply({data:await service.get(owner,id)});
-  if(request.headers.get('origin')!==config.origin)throw new ProjectError(403,'INVALID_ORIGIN','Invalid origin.');
+  if(!(config.origins ?? [config.origin]).includes(request.headers.get('origin') ?? ''))throw new ProjectError(403,'INVALID_ORIGIN','Invalid origin.');
   const key=idempotencyKey.parse(request.headers.get('idempotency-key'));
   if(action==='captions'){
    const result=await service.reviseCaptions(owner,id,key,await readBody(request),async(assetId,projectId,bytes,producer)=>{const a=await storageService(db,client).upload(owner,{id:assetId,projectId,kind:'captions',producerFingerprint:producer},bytes,cloudinaryStore());return {id:a.id};});return reply({data:result.data});
