@@ -72,6 +72,7 @@ test('production requires HTTPS and a strong configured secret', () => {
   assert.throws(() => readAuthConfig({ BETTER_AUTH_SECRET: 'short' }));
   assert.throws(() => readAuthConfig({ BETTER_AUTH_SECRET: config.secret, BETTER_AUTH_URL: config.origin, NODE_ENV: 'production' }));
   assert.equal(readAuthConfig({ BETTER_AUTH_SECRET: config.secret, BETTER_AUTH_URL: 'https://video.example.test', NODE_ENV: 'production' }).secure, true);
+  assert.deepEqual(readAuthConfig({ BETTER_AUTH_SECRET: config.secret, BETTER_AUTH_URL: 'https://video.example.test', VERCEL_URL: 'namaste-video-preview.vercel.app', NODE_ENV: 'production' }).origins, ['https://video.example.test', 'https://namaste-video-preview.vercel.app']);
 });
 
 test('provisioning is idempotent, does not log in, and links only the actual stored account', async () => {

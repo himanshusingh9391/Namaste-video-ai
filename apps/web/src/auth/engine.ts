@@ -15,7 +15,7 @@ export async function isAdmitted(db: Db, userId: string) {
 export function authOptions(db: Db, client: MongoClient, config: AuthConfig, operator = false): BetterAuthOptions {
   return {
     appName: 'NamasteVideo.ai', baseURL: config.origin, secret: config.secret,
-    database: mongodbAdapter(db, { client }), trustedOrigins: [config.origin],
+    database: mongodbAdapter(db, { client }), trustedOrigins: config.origins ?? [config.origin],
     emailAndPassword: { enabled: true, disableSignUp: !operator, autoSignIn: false, minPasswordLength: 12, maxPasswordLength: 128 },
     session: { expiresIn: 7 * 86400, disableSessionRefresh: true, cookieCache: { enabled: false } },
     advanced: {

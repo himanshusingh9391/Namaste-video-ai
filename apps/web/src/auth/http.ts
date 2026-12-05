@@ -57,7 +57,7 @@ export async function handleSession(request: Request, action: SessionAction, dep
   const copyCookies = (source: Headers) => source.getSetCookie().forEach(cookie => headers.append('Set-Cookie', cookie));
   try {
     const { auth, db, config } = await dependencies();
-    if (action !== 'read' && request.headers.get('origin') !== config.origin) {
+    if (action !== 'read' && !((config.origins ?? [config.origin]).includes(request.headers.get('origin') ?? ''))) {
       throw new HttpError(403, 'INVALID_ORIGIN', 'Request origin is not allowed.');
     }
     if (action === 'sign-in') {

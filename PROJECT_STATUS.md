@@ -4,6 +4,7 @@
 
 - The Vercel Inngest route now executes the approved generation job with the existing Cloudinary storage and free ElevenLabs configuration. It calls the PlanV2 renderer directly instead of spawning a local `tsx` child process, so the worker no longer depends on a local source-tree path.
 - `/api/inngest` is explicitly Node.js with a 300-second route limit. Remotion native packages are externalized for deployment bundling. Instagram connection/publication remains intentionally deferred.
+- Preview authentication now trusts Vercel's runtime-provided `VERCEL_URL` alongside the canonical `BETTER_AUTH_URL`, so preview-origin sign-in requests are accepted without allowing arbitrary origins.
 - Verification: web TypeScript check passed; production Webpack build passed; the focused jobs, generation-controller, video-review and Instagram regression suites pass (41/41 tests). The first Vercel preview for `0a7c1d1` failed before becoming live, so runtime dependencies are declared in `apps/web/package.json` for the project’s `apps/web` root. Vercel now shows both `INNGEST_SIGNING_KEY` and `INNGEST_EVENT_KEY` for Production and Preview (values intentionally not recorded). Commit `edad8f4` triggered a fresh Ready preview; its `/api/inngest` smoke check no longer returns the pre-sync 503. Authenticated F01–F17 browser acceptance remains dependent on a user session; Instagram/publication is deferred.
 
 ## 5 December 2026 — production build verified; Netlify assessment

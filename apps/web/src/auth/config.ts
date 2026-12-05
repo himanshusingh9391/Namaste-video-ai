@@ -1,6 +1,6 @@
 import { DatabaseError } from '../db/config';
 
-export type AuthConfig = { secret: string; origin: string; secure: boolean; clientIpHeader?: string };
+export type AuthConfig = { secret: string; origin: string; origins?: string[]; secure: boolean; clientIpHeader?: string };
 export function readAuthConfig(env: Record<string, string | undefined> = process.env): AuthConfig {
   const secret = env.BETTER_AUTH_SECRET;
   if (!secret || secret.length < 32) throw new DatabaseError('AUTH_CONFIG_MISSING', 'Set a random BETTER_AUTH_SECRET of at least 32 characters in the web environment.');
@@ -16,5 +16,18 @@ export function readAuthConfig(env: Record<string, string | undefined> = process
   if (clientIpHeader && !['x-vercel-forwarded-for', 'x-real-ip'].includes(clientIpHeader)) {
     throw new DatabaseError('AUTH_CONFIG_INVALID', 'Configure only an IP header overwritten by your trusted reverse proxy.');
   }
-  return { secret, origin: url.origin, secure: url.protocol === 'https:', clientIpHeader };
+  const origins = [url.origin];
+  // Vercel exposes the exact deployment host at runtime. Trusting that
+  // platform-provided origin lets Preview deployments use the same database
+  // account without weakening the allowlist to arbitrary Host/Origin values.
+  const deploymentHost = env.VERCEL_URL?.trim();
+  if (deploymentHost) {
+    try {
+      const deployment = new URL(`https://${deploymentHost}`);
+      if (deployment.pathname === '/' && !deployment.username && !deployment.password && !deployment.search && !deployment.hash) {
+        origins.push(deployment.origin);
+      }
+    } catch { /* Ignore malformed platform configuration; canonical origin remains required. */ }
+  }
+  return { secret, origin: url.origin, origins: [...new Set(origins)], secure: url.protocol === 'https:', clientIpHeader };
 }
